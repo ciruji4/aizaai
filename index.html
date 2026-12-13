@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https:; img-src 'self' data: blob: https:; font-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>cloudai-v51</title>
+<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
+<link rel="dns-prefetch" href="https://generativelanguage.googleapis.com">
+<style>
+  :root { --bg: #fff; --fg: #000; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-th="light"]) { --bg: #000; --fg: #fff; color-scheme: dark; } }
+  :root[data-th="dark"] { --bg: #000; --fg: #fff; color-scheme: dark; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: monospace; font-size: 16px; line-height: 1.35; border: none; border-radius: 0 !important; transition: none !important; animation: none !important; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  header, footer, #aiBar, #aiCfgBox, #aiSysBox, #pgFileAct, #ghFileAct { display: flex; flex-wrap: wrap; gap: 0; width: 100%; position: sticky; top: 0; z-index: 2; }
+  #aiBar, #aiCfgBox, #aiSysBox, #pgFileAct, #ghFileAct { position: static; }
+  footer { top: auto; bottom: 0; margin-top: auto; }
+  input, select, button, textarea { border: 1px solid var(--fg); padding: 6px 8px; flex: 1 1 auto; min-width: 0; max-width: 100%; outline: none; user-select: text; -webkit-user-select: text; }
+  button, select { cursor: pointer; touch-action: manipulation; }
+  :disabled { opacity: .35; }
+  #st, #q { flex: 3 1 90px; }
+  #aiQ { flex: 10 1 180px; min-height: 44px; height: 44px; resize: vertical; touch-action: manipulation; }
+  textarea { flex: 1 1 100%; min-height: 160px; width: 100%; }
+  button:active, .u { background: var(--fg); color: var(--bg); }
+  main { flex: 1; padding: 0; overflow: auto; word-break: break-word; display: flex; flex-direction: column; gap: 0; }
+  #lst, #pgFileLst, #ghFileLst, #aiThread { display: flex; flex-direction: column; gap: 0; width: 100%; }
+  form { display: flex; flex-wrap: wrap; flex-direction: row; gap: 0; width: 100%; align-items: stretch; }
+  form > input, form > select, form > button { flex: 1 1 140px; }
+  #lst.g, #pgFileLst.g, #ghFileLst.g { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 0; }
+  #lst > div, #pgFileLst > div, #ghFileLst > div { padding: 6px 4px; cursor: pointer; width: 100%; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #aiThread { white-space: pre-wrap; padding: 2px; flex: 1; }
+  .sub { font-size: 12px; opacity: .85; padding: 2px 4px; }
+  #msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <input id="q" type="search" placeholder="Cari...">
+  <button id="bTh" type="button" data-act="theme">◐</button>
+  <button type="button" data-act="grid">#</button>
+  <button id="srt" type="button" data-act="sort">^</button>
+  <button type="button" data-act="reload">↻</button>
+  <button type="button" data-act="add">+</button>
+</header>
+<div id="msg" class="sub">OK</div>
+<main>
+  <div id="lst"></div>
+  <form id="frm" hidden></form>
+  <input id="impF" type="file" hidden>
+</main>
+<div id="aiCfgBox" hidden>
+  <select id="aiMod"></select>
+  <select id="aiProvSel"></select>
+  <select id="aiModelSel"></select>
+  <button id="bAiTest" type="button" data-act="aiTest">⚡</button>
+  <button id="bAiWeb" type="button" data-act="aiWeb">W</button>
+  <button id="bAiSys" type="button" data-act="aiSys">G</button>
+</div>
+<div id="aiSysBox" hidden>
+  <textarea id="aiSysTxt" rows="3" placeholder="System Instruction..."></textarea>
+  <button type="button" class="u" data-act="aiSysSv">✓</button>
+</div>
+<div id="aiBar" hidden>
+  <button id="bAiFile" type="button" data-act="aiFile">+</button>
+  <button type="button" data-act="aiCfg">⚙</button>
+  <textarea id="aiQ" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Perintah AI (Ctrl+Enter)..."></textarea>
+  <button type="button" class="u" data-act="ai">➤</button>
+</div>
+<footer>
+  <button id="bFBack" type="button" data-act="back" hidden>&lt;</button>
+  <select id="st"></select>
+  <button id="bAiTog" type="button" data-act="aiTog">A</button>
+  <button id="bSync" type="button" data-act="sync">↓</button>
+  <button id="bClrCache" type="button" data-act="clrCache">C</button>
+  <button id="bDelFlt" type="button" data-act="delFlt">×</button>
+  <button id="sv" type="button" class="u" data-act="svF" hidden>✓</button>
+  <button id="dp" type="button" class="u" data-act="dupF" hidden>⧉</button>
+  <button id="bFDir" type="button" class="u" data-act="dirF" hidden>📁</button>
+  <button id="bImpCfg" type="button" class="u" data-act="impCfg" hidden>↓</button>
+  <button id="bPushCfg" type="button" class="u" data-act="pushCfg" hidden>↑</button>
+  <button id="opn" type="button" class="u" data-act="openF" hidden>↗</button>
+  <button id="dl" type="button" class="u" data-act="delF" hidden>×</button>
+</footer>
+<script>
+(() => {
+  'use strict';
+  if (window.__CLOUDAI_BOOTED__) return;
+  window.__CLOUDAI_BOOTED__ = true;
+
+  const CFG = { DB: 'cg30_ssot', CFM_TTL: 3500, BATCH: 25 };
+  const URLS = { CF: 'https://api.cloudflare.com/client/v4', GH: 'https://api.github.com', DRV: 'https://www.googleapis.com/drive/v3/files', UPL: 'https://www.googleapis.com/upload/drive/v3/files', SCR: 'https://script.googleapis.com/v1/projects', SHT: 'https://sheets.googleapis.com/v4/spreadsheets', GEM: 'https://generativelanguage.googleapis.com/v1beta/models', REG: ['https://models.dev/api.json', 'https://openrouter.ai/api/v1/models'] };
+  const MODES = [{ id: 'pro', lbl: 'PRO', think: 'high' }, { id: 'think', lbl: 'THINK', think: 'high' }, { id: 'auto', lbl: 'AUTO', think: '' }, { id: 'fast', lbl: 'FAST', think: 'minimal' }];
+  const GEM_SYS = 'You are an autonomous DevOps/Fullstack AI agent. Respond concisely in Indonesian. Use crud_system for create, read, update, delete, copy, or sql on pages, workers, d1, scripts, spreadsheets, github, profil. Fallback: ```crud_system\n{"module":"...","action":"...","name":"...","target":"...","path":"...","content":"..."}\n```';
+  const PROXY_WK = 'export default{async fetch(r){const h={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"GET,POST,PUT,PATCH,DELETE,OPTIONS","Access-Control-Allow-Headers":"*"};if(r.method==="OPTIONS")return new Response(null,{headers:h});const u=new URL(r.url);const res=await fetch("https://api.cloudflare.com/client/v4"+u.pathname+u.search,{method:r.method,headers:r.headers,body:r.body});const out=new Response(res.body,res);Object.entries(h).forEach(([k,v])=>out.headers.set(k,v));return out;}};';
+  const SCOPES = 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/spreadsheets';
+  const TABS = [['profil', 'PROFIL'], ['pages', 'PAGES'], ['workers', 'WORKER'], ['d1', 'D1'], ['github', 'GITHUB'], ['scripts', 'SCRIPT'], ['spreadsheets', 'SHEET'], ['ai', 'AI']];
+  const MIME_MAP = { html: 'text/html', htm: 'text/html', js: 'application/javascript', mjs: 'application/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon', txt: 'text/plain', xml: 'application/xml', wasm: 'application/wasm', woff: 'font/woff', woff2: 'font/woff2' };
+  const B64_PFX = '__B64__:';
+
+  const safeParse = (s, fb = null) => { try { return JSON.parse(String(s ?? ''), (k, v) => (k === '__proto__' || k === 'constructor' || k === 'prototype') ? undefined : v); } catch { return fb; } };
+  const uid = (p = 'id') => crypto?.randomUUID ? `${p}_${crypto.randomUUID().slice(0, 8)}` : `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const clone = o => { try { return structuredClone(o); } catch { return safeParse(JSON.stringify(o), {}); } };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const isHttp = u => /^https?:\/\//i.test(String(u || '').trim());
+  const isGh = f => /^[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+$/.test(String(f || '').trim());
+  const slugify = (s, dot = false) => String(s || '').trim().toLowerCase().replace(dot ? /[^a-z0-9._-]/g : /[^a-z0-9-]/g, '-').replace(/^-+|-+$/g, '');
+  const cleanPath = p => String(p || '').trim().replace(/^\/+|\/+$/g, '').split('/').filter(x => x && x !== '.' && x !== '..').join('/');
+  const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+  const mimeOf = p => MIME_MAP[String(p || '').split('.').pop().toLowerCase()] || 'text/html';
+  const verPath = (p, n) => { const c = cleanPath(p), i = c.lastIndexOf('.'), s = `_v${n}`; return !c ? '' : i > c.lastIndexOf('/') ? `${c.slice(0, i)}${s}${c.slice(i)}` : `${c}${s}`; };
+  const nextVer = (p, keys) => { const c = cleanPath(p), i = c.lastIndexOf('.'), [b, e] = i > c.lastIndexOf('/') ? [c.slice(0, i), c.slice(i)] : [c, ''], re = new RegExp(`^${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_v(\\d+)${e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'); return keys.reduce((m, k) => { const x = cleanPath(k).match(re); return x ? Math.max(m, +x[1] + 1) : m; }, 1); };
+  const sha256_32 = async b => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b instanceof ArrayBuffer ? b : await b.arrayBuffer())), x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+  const blobToB64 = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result || '').split(',')[1] || ''); f.onerror = () => r(''); f.readAsDataURL(b); });
+  const textToB64 = s => { const bytes = new TextEncoder().encode(String(s ?? '')), chunks = []; for (let i = 0; i < bytes.length; i += 0x8000) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x8000))); return btoa(chunks.join('')); };
+  const b64ToText = s => { try { return new TextDecoder().decode(Uint8Array.from(atob(String(s || '').replace(/\s+/g, '')), c => c.charCodeAt(0))); } catch { return ''; } };
+  const b64ToBlob = (b64, type = 'application/octet-stream') => { const bin = atob(b64), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); return new Blob([arr], { type }); };
+  const isTextFile = f => /^text\/|json|xml|javascript|typescript|sql|csv|markdown|yaml/i.test(f.type) || /\.(txt|md|html?|css|js|mjs|ts|jsx|tsx|json|sql|csv|xml|svg|gs|py|sh|env|yml|yaml)$/i.test(f.name);
+
+  const MEM = new Map();
+  const DYN = { provs: new Map(), models: [], bad: new Set(), regDone: false };
+  const idbRun = (mode, fn) => !STORE._ok || typeof indexedDB === 'undefined' ? Promise.resolve(null) : (STORE._db ? Promise.resolve(STORE._db) : new Promise(ok => {
+    try { const r = indexedDB.open(CFG.DB, 1); r.onupgradeneeded = () => !r.result.objectStoreNames.contains('kv') && r.result.createObjectStore('kv'); r.onsuccess = () => { STORE._db = r.result; ok(STORE._db); }; r.onerror = r.onblocked = () => { STORE._ok = false; ok(null); }; } catch { STORE._ok = false; ok(null); }
+  })).then(db => !db ? null : new Promise(ok => { try { const tx = db.transaction('kv', mode); fn(tx.objectStore('kv'), tx, ok); } catch { ok(null); } }));
+
+  const STORE = {
+    _db: null, _ok: true, tier: 'IDB',
+    get: async k => {
+      const v = await idbRun('readonly', (s, _, ok) => { const q = s.get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+      if (v !== undefined && v !== null) return (STORE.tier = 'IDB', v);
+      for (const [t, b] of [['LS', () => localStorage], ['SS', () => sessionStorage]]) try { const r = b().getItem(`${CFG.DB}:${k}`); if (r) return (STORE.tier = t, safeParse(r, null)); } catch {}
+      return MEM.has(k) ? (STORE.tier = 'MEM', MEM.get(k)) : null;
+    },
+    put: async (k, v) => {
+      MEM.set(k, v);
+      if (await idbRun('readwrite', (s, tx, ok) => { s.put(v, k); tx.oncomplete = () => ok(true); tx.onerror = tx.onabort = () => ok(false); })) return (STORE.tier = 'IDB', true);
+      const str = JSON.stringify(v);
+      for (const [t, b] of [['LS', () => localStorage], ['SS', () => sessionStorage]]) try { b().setItem(`${CFG.DB}:${k}`, str); return (STORE.tier = t, true); } catch {}
+      return (STORE.tier = 'MEM', true);
+    },
+    clearAll: async () => {
+      MEM.clear(); STORE._db?.close(); STORE._db = null;
+      if (typeof indexedDB !== 'undefined') await new Promise(r => { try { const q = indexedDB.deleteDatabase(CFG.DB); q.onsuccess = q.onerror = q.onblocked = r; } catch { r(); } });
+      [() => localStorage, () => sessionStorage].forEach(b => { try { const st = b(); Object.keys(st).filter(k => k.startsWith(`${CFG.DB}:`)).forEach(k => st.removeItem(k)); } catch {} });
+      if (typeof caches !== 'undefined') try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch {}
+      STORE.tier = 'IDB';
+    }
+  };
+
+  const runChunked = async (items, fn) => { const out = []; for (let i = 0; i < items.length; i += CFG.BATCH) { for (const it of items.slice(i, i + CFG.BATCH)) out.push(await fn(it)); await sleep(0); } return out; };
+  const execNet = async (ms, fn) => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(new DOMException('TimeoutError', 'TimeoutError')), ms);
+    try { return await fn(ac.signal); } finally { clearTimeout(t); }
+  };
+
+  const defProf = (n = '') => ({ id: 'p1', n, accId: '', token: '', sub: '', proxy: '', gTok: '', ghTok: '', gemKey: '', dbId: '', d1Id: '', binds: {}, v: 0 });
+  const newChat = (title = 'Obrolan') => ({ id: uid('c'), title, sys: '', turns: [] });
+  const STATE = {
+    db: { cur: 'p1', profs: [], vfs: {}, del: [], chats: [], curChat: '', aiSys: '', theme: '', v: 0 },
+    data: { pages: [], workers: [], d1: [], scripts: [], spreadsheets: [], repos: [] },
+    ui: { tb: 'profil', idx: -1, mode: 0, sDir: 0, grid: 0, cfm: 0, cfmFlt: 0, cfmFile: 0, cfmClr: 0, cfmT: 0, jobs: 0, busy: new Set(), aiLock: false, aiAc: null, aiCurModel: '', cfg: 'IDB', lim: CFG.BATCH, fLim: CFG.BATCH, fKey: '', fEdit: 0, old: true, ghSha: {}, ghFSha: '', req: 0, dupSrc: null, sel: [], selFiles: [], holdT: 0, holdHit: false, holdX: 0, holdY: 0, holdKind: '', holdVal: '', aiOpen: false, aiCfgOpen: false, aiSysOpen: false, aiPick: false, aiAtt: null, aiDraft: null, aiMode: 'pro', aiProv: 'auto', aiModel: 'auto', aiWeb: false }
+  };
+
+  const P = () => STATE.db.profs.find(x => x.id === STATE.db.cur) || STATE.db.profs[0] || defProf();
+  const hasCf = (p = P()) => !!String(p.token || '').trim();
+  const hasGs = (p = P()) => !!String(p.gTok || '').trim();
+  const hasGh = (p = P()) => !!String(p.ghTok || '').trim();
+  const curChat = () => STATE.db.chats.find(x => x.id === STATE.db.curChat) || (STATE.ui.idx === -1 ? STATE.ui.aiDraft : null) || STATE.db.chats[0] || null;
+  const ensureChat = () => curChat() || (STATE.db.curChat = '', STATE.ui.aiDraft = newChat());
+  const uniqueProf = (raw, skip = -1) => { const b = String(raw || '').trim() || 'Utama'; let n = b, s = 2; while (STATE.db.profs.some((x, i) => i !== skip && String(x.n || '').trim().toLowerCase() === n.toLowerCase())) n = `${b}_${s++}`; return n; };
+  const trimTurns = t => { const h = Array.isArray(t) ? t.slice(-30) : []; while (h.length && h[0]?.role !== 'user') h.shift(); return h; };
+  const vfsKey = n => `${P().id}::${n}`;
+  const vfsOf = n => (STATE.db.vfs[vfsKey(n)] = STATE.db.vfs[vfsKey(n)] || {});
+  const pruneVfs = n => { const box = vfsOf(n), ks = Object.keys(box); while (ks.length > 40) { const old = ks.find(k => /_v\d+(\.[^.]+)?$/.test(k)) || ks[0]; delete box[old]; ks.splice(ks.indexOf(old), 1); } };
+  const pruneDel = () => { const cut = Date.now() - 30 * 864e5; STATE.db.del = (STATE.db.del || []).filter(x => x?.k && (!x.ts || x.ts > cut)).slice(-300); };
+  const getBind = (t, id) => (P().binds || {})[`${t}:${id}`] || {};
+  const setBind = (t, id, o) => { const p = P(); p.binds = p.binds || {}; p.binds[`${t}:${id}`] = { ...(p.binds[`${t}:${id}`] || {}), ...o }; p.v = (p.v || 0) + 1; };
+  const delBind = (t, id, ref = '') => { const p = P(); if (!p.binds) return; delete p.binds[`${t}:${id}`]; if (ref) Object.values(p.binds).forEach(b => b?.[ref] === id && delete b[ref]); };
+  const linkDrv = (id, add, rem) => { const q = new URLSearchParams({ ...(add ? { addParents: add } : {}), ...(rem ? { removeParents: rem } : {}) }); return [...q].length ? gApi(`${URLS.DRV}/${encodeURIComponent(id)}?${q}`, { method: 'PATCH', body: '{}' }).catch(() => {}) : Promise.resolve(); };
+
+  const buildSnap = () => {
+    STATE.db.v = (STATE.db.v || 0) + 1;
+    pruneDel();
+    return { cur: STATE.db.cur, profs: clone(STATE.db.profs), vfs: clone(STATE.db.vfs), del: clone(STATE.db.del), chats: clone(STATE.db.chats), curChat: STATE.db.curChat, aiSys: STATE.db.aiSys || '', theme: STATE.db.theme || '', data: clone(STATE.data), v: STATE.db.v };
+  };
+  const applySnap = (s, force = false) => {
+    if (!s || typeof s !== 'object' || (!force && (s.v || 0) <= (STATE.db.v || 0))) return false;
+    const delMap = new Map();
+    [...(STATE.db.del || []), ...(s.del || [])].forEach(x => x?.k && delMap.set(x.k, Math.max(delMap.get(x.k) || 0, Number(x.ts) || 0)));
+    STATE.db.del = [...delMap.entries()].map(([k, ts]) => ({ k, ts }));
+    pruneDel();
+    const delSet = new Set(STATE.db.del.map(x => x.k));
+    (s.profs || []).forEach(rp => {
+      if (!rp?.id) return;
+      const i = STATE.db.profs.findIndex(lp => lp.id === rp.id), lp = STATE.db.profs[i];
+      if (i >= 0 && (force || (rp.v || 0) >= (lp.v || 0))) STATE.db.profs[i] = { ...lp, ...rp, token: rp.token || lp.token || '', gTok: rp.gTok || lp.gTok || '', ghTok: rp.ghTok || lp.ghTok || '', gemKey: rp.gemKey || lp.gemKey || '' };
+      else if (i < 0) STATE.db.profs.push({ ...defProf(rp.n || rp.id), ...rp });
+    });
+    if (s.cur && STATE.db.profs.some(x => x.id === s.cur)) STATE.db.cur = s.cur;
+    if (s.vfs && typeof s.vfs === 'object') Object.entries(s.vfs).forEach(([k, f]) => {
+      if (delSet.has(k) || !f || typeof f !== 'object') return;
+      const dst = (STATE.db.vfs[k] = STATE.db.vfs[k] || {});
+      Object.entries(f).forEach(([fk, fv]) => { if (!delSet.has(`${k}/${fk}`)) dst[fk] = fv; });
+    });
+    if (Array.isArray(s.chats)) { const seen = new Set(STATE.db.chats.map(c => c.id)); s.chats.forEach(c => c?.id && !seen.has(c.id) && STATE.db.chats.push(c)); }
+    if (s.aiSys && !STATE.db.aiSys) STATE.db.aiSys = s.aiSys;
+    if (s.theme && !STATE.db.theme) STATE.db.theme = s.theme;
+    if (s.data && typeof s.data === 'object') Object.entries(s.data).forEach(([k, v]) => { if (Array.isArray(v) && v.length && (!Array.isArray(STATE.data[k]) || !STATE.data[k].length)) STATE.data[k] = v; });
+    STATE.db.v = Math.max(STATE.db.v || 0, s.v || 0);
+    return true;
+  };
+  let _saveQ = Promise.resolve();
+  const saveLocal = () => (_saveQ = _saveQ.then(() => STORE.put('state', { db: buildSnap(), d: STATE.data })).catch(() => false));
+
+  const REQ = (url, tok, tag, opts = {}, ms = 25000) => {
+    const t = String(tok || '').trim();
+    if (!t) return Promise.reject(new Error(`${tag} TOKEN KOSONG`));
+    const headers = { Authorization: `Bearer ${t}`, ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) };
+    return execNet(ms, async signal => {
+      const res = await fetch(url, { ...opts, headers, signal });
+      if (opts.raw) { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.text(); }
+      if (res.status === 204) return {};
+      const j = safeParse(await res.text().catch(() => '{}'), {});
+      if (!res.ok || j.success === false) throw new Error(j?.errors?.[0]?.message || j?.error?.message || j?.message || `HTTP ${res.status}`);
+      return j;
+    });
+  };
+  const baseCf = (p = P()) => { const px = String(p.proxy || '').trim().replace(/\/+$/, ''), s = String(p.sub || '').trim().replace(/^https?:\/\/[^.]+\./i, '').replace(/\.workers\.dev.*$/i, ''); return px ? (isHttp(px) ? px : `https://${px}`) : s ? `https://cf-cors-proxy.${s}.workers.dev` : URLS.CF; };
+  const reqCf = async (ep, opts = {}, p = P()) => { const prim = baseCf(p), eps = prim !== URLS.CF ? [prim, URLS.CF] : [URLS.CF]; let err; for (const b of eps) { try { const r = await REQ(`${b}${ep}`, p.token, 'CF', opts); return opts.raw ? r : r.result; } catch (e) { err = e; } } throw err; };
+  const apiCf = async (path, opts = {}, p = P()) => { let acc = String(p.accId || '').trim(); if (!acc) { acc = (await reqCf('/accounts', {}, p) || [])[0]?.id || ''; if (!acc) throw new Error('AKUN CF KOSONG'); p.accId = acc; } return reqCf(`/accounts/${encodeURIComponent(acc)}${path}`, opts, p); };
+  const gApi = (u, o = {}, p = P()) => REQ(u, p.gTok, 'GAS', o, 20000);
+  const ghApi = (ep, o = {}, p = P()) => REQ(`${URLS.GH}${ep}`, p.ghTok, 'GITHUB', { ...o, headers: { Accept: 'application/vnd.github+json', ...(o.headers || {}) } });
+
+  const CF = {
+    subGet: (p = P()) => apiCf('/workers/subdomain', {}, p).then(r => r?.subdomain || ''),
+    pgList: () => apiCf('/pages/projects').then(r => Array.isArray(r) ? r : []),
+    pgDepGet: (n, id) => apiCf(`/pages/projects/${encodeURIComponent(n)}/deployments/${encodeURIComponent(id)}`),
+    pgAdd: (n, b = 'main') => apiCf('/pages/projects', { method: 'POST', body: JSON.stringify({ name: n, production_branch: b || 'main' }) }),
+    pgPatch: (n, b) => apiCf(`/pages/projects/${encodeURIComponent(n)}`, { method: 'PATCH', body: JSON.stringify(b) }),
+    pgBind: async (n, { wk, d1, br } = {}) => { const b = getBind('pg', n), ew = wk ?? b.wk ?? '', ed = d1 ?? b.d1 ?? '', pb = { ...(wk !== undefined || d1 !== undefined ? { deployment_configs: { production: { service_bindings: ew ? { API: { service: ew, environment: 'production' } } : {}, d1_databases: ed ? { DB: { id: ed } } : {} } } } : {}), ...(br ? { production_branch: br } : {}) }; if (Object.keys(pb).length) await CF.pgPatch(n, pb); },
+    pgDel: n => apiCf(`/pages/projects/${encodeURIComponent(n)}`, { method: 'DELETE' }),
+    pgDeploy: async (n, files, branch = 'main') => {
+      const jwt = (await apiCf(`/pages/projects/${encodeURIComponent(n)}/upload-token`))?.jwt; if (!jwt) throw new Error('UPLOAD TOKEN GAGAL');
+      const manifest = {}, assets = {}, hashes = [], ep = `JWT_${n}`;
+      await runChunked(files, async f => { const rel = f.path.replace(/^\/+/, ''), mt = mimeOf(rel), blob = f.blob instanceof Blob ? f.blob : new Blob([f.blob], { type: mt }), h = await sha256_32(blob); manifest[`/${rel}`] = h; hashes.push(h); assets[h] = { key: h, value: await blobToB64(blob), metadata: { contentType: blob.type || mt }, base64: true }; });
+      const miss = (await REQ(`${baseCf()}/pages/assets/check-missing`, jwt, ep, { method: 'POST', body: JSON.stringify({ hashes }) }))?.result || hashes;
+      if (miss.length) await REQ(`${baseCf()}/pages/assets/upload`, jwt, ep, { method: 'POST', body: JSON.stringify(miss.map(h => assets[h]).filter(Boolean)) });
+      await REQ(`${baseCf()}/pages/assets/upsert-hashes`, jwt, ep, { method: 'POST', body: JSON.stringify({ hashes }) });
+      const fd = new FormData(); fd.append('manifest', JSON.stringify(manifest)); fd.append('branch', branch || 'main');
+      return apiCf(`/pages/projects/${encodeURIComponent(n)}/deployments`, { method: 'POST', body: fd });
+    },
+    pgWait: async (n, id) => { for (let i = 0; i < 24; i++) { const d = await CF.pgDepGet(n, id).catch(() => null), st = d?.latest_stage?.status; if (st === 'success' || st === 'failure') return d; await sleep(1500); } return null; },
+    wkList: () => apiCf('/workers/scripts').then(r => Array.isArray(r) ? r : []),
+    wkGet: async n => { const t = await apiCf(`/workers/scripts/${encodeURIComponent(n)}`, { raw: true }), bm = t.match(/^(--[^\r\n]+)\r?\n/); if (bm) { const idx = t.indexOf('\r\n\r\n') >= 0 ? t.indexOf('\r\n\r\n') + 4 : t.indexOf('\n\n') + 2, end = t.lastIndexOf(`\n${bm[1]}`); if (idx > 3 && end > idx) return t.slice(idx, end).replace(/\r$/, ''); } return t; },
+    wkPut: async (n, code, d1, svc) => { const oldB = await apiCf(`/workers/scripts/${encodeURIComponent(n)}/bindings`).catch(() => []); const keep = (Array.isArray(oldB) ? oldB : []).filter(b => b.name !== 'DB' && b.name !== 'PAGES'); const bindings = [...keep, ...(d1 ? [{ name: 'DB', type: 'd1', id: d1 }] : []), ...(svc ? [{ name: 'PAGES', type: 'service', service: svc }] : [])]; const fd = new FormData(); fd.append('metadata', new Blob([JSON.stringify({ main_module: 'worker.js', compatibility_date: '2026-01-01', bindings })], { type: 'application/json' })); fd.append('worker.js', new Blob([code || 'export default{async fetch(){return new Response("OK")}}'], { type: 'application/javascript+module' }), 'worker.js'); return apiCf(`/workers/scripts/${encodeURIComponent(n)}`, { method: 'PUT', body: fd }); },
+    wkDel: n => apiCf(`/workers/scripts/${encodeURIComponent(n)}`, { method: 'DELETE' }),
+    d1List: () => apiCf('/d1/database').then(r => Array.isArray(r) ? r : []),
+    d1Add: n => apiCf('/d1/database', { method: 'POST', body: JSON.stringify({ name: n }) }),
+    d1Del: id => apiCf(`/d1/database/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    d1Sql: (id, sql, params = []) => apiCf(`/d1/database/${encodeURIComponent(id)}/query`, { method: 'POST', body: JSON.stringify(params.length ? { sql, params } : { sql }) })
+  };
+
+  const GH = {
+    list: async () => { const out = []; for (let p = 1; p <= 20; p++) { const r = await ghApi(`/user/repos?per_page=100&page=${p}&sort=updated`); const list = Array.isArray(r) ? r : []; out.push(...list); if (list.length < 100) break; } return out; },
+    add: (n, priv = false) => ghApi('/user/repos', { method: 'POST', body: JSON.stringify({ name: n, private: !!priv, auto_init: true }) }),
+    del: f => isGh(f) ? ghApi(`/repos/${f}`, { method: 'DELETE' }) : Promise.reject(new Error('REPO INVALID')),
+    tree: async (f, br) => isGh(f) ? ((await ghApi(`/repos/${f}/git/trees/${encPath(br)}?recursive=1`, { cache: 'no-store' }).catch(() => null))?.tree || []).filter(x => x.type === 'blob') : [],
+    get: (f, path, br) => isGh(f) ? ghApi(`/repos/${f}/contents/${encPath(path)}?ref=${encodeURIComponent(br)}`, { cache: 'no-store' }) : Promise.reject(new Error('REPO INVALID')),
+    put: (f, path, txt, br, sha = '', isB64 = false) => isGh(f) ? ghApi(`/repos/${f}/contents/${encPath(path)}`, { method: 'PUT', body: JSON.stringify({ message: `sync ${path}`, content: isB64 ? txt : textToB64(txt), branch: br, ...(sha ? { sha } : {}) }) }) : Promise.reject(new Error('REPO INVALID')),
+    rm: (f, path, br, sha) => isGh(f) ? ghApi(`/repos/${f}/contents/${encPath(path)}`, { method: 'DELETE', body: JSON.stringify({ message: `del ${path}`, sha, branch: br }) }) : Promise.reject(new Error('REPO INVALID')),
+    pages: async (f, on, br = 'main') => { if (!isGh(f)) throw new Error('REPO INVALID'); if (!on) return ghApi(`/repos/${f}/pages`, { method: 'DELETE' }); const body = JSON.stringify({ source: { branch: br, path: '/' } }); return ghApi(`/repos/${f}/pages`, { method: 'POST', body }).catch(() => ghApi(`/repos/${f}/pages`, { method: 'PUT', body })); },
+    pagesUrl: it => { const ro = it?.owner?.login || String(it?.full_name || '').split('/')[0], nm = String(it?.name || ''); return nm.toLowerCase() === `${ro.toLowerCase()}.github.io` ? `https://${nm}` : `https://${encodeURIComponent(ro)}.github.io/${encodeURIComponent(nm)}/`; }
+  };
+
+  const GS = {
+    q: async q => { const files = []; let tok = ''; do { const j = await gApi(`${URLS.DRV}?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,parents)&pageSize=100${tok ? `&pageToken=${encodeURIComponent(tok)}` : ''}`); files.push(...(j.files || [])); tok = j.nextPageToken || ''; } while (tok); return { files }; },
+    list: async m => (await GS.q(`mimeType='${m}' and trashed=false`)).files || [],
+    patch: (id, b) => gApi(`${URLS.DRV}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(b) }),
+    copy: (id, name) => gApi(`${URLS.DRV}/${encodeURIComponent(id)}/copy`, { method: 'POST', body: JSON.stringify({ name }) }),
+    gsGet: id => gApi(`${URLS.SCR}/${encodeURIComponent(id)}/content`).then(j => ((j.files || []).find(x => x.name === 'Code') || j.files?.[0])?.source || ''),
+    gsPut: async (id, code) => {
+      const j0 = await gApi(`${URLS.SCR}/${encodeURIComponent(id)}/content`).catch(() => ({ files: [] }));
+      const files = (j0.files || []).map(x => x.name === 'Code' ? { ...x, source: code } : x);
+      if (!files.some(x => x.name === 'Code')) files.unshift({ name: 'Code', type: 'SERVER_JS', source: code });
+      if (!files.some(x => x.name === 'appsscript')) files.push({ name: 'appsscript', type: 'JSON', source: '{"timeZone":"Asia/Jakarta","exceptionLogging":"STACKDRIVER"}' });
+      return gApi(`${URLS.SCR}/${encodeURIComponent(id)}/content`, { method: 'PUT', body: JSON.stringify({ files }) });
+    },
+    dbId: async (p = P()) => {
+      if (p.dbId && !(await gApi(`${URLS.DRV}/${encodeURIComponent(p.dbId)}?fields=id,trashed`, {}, p).catch(() => null))?.id) p.dbId = '';
+      if (!p.dbId) p.dbId = (await GS.q(`name='gas_db.json' and mimeType='application/json' and trashed=false`)).files?.[0]?.id || (await gApi(URLS.DRV, { method: 'POST', body: JSON.stringify({ name: 'gas_db.json', mimeType: 'application/json' }) }, p)).id;
+      return p.dbId;
+    }
+  };
+
+  const SSOT = {
+    d1Id: async (p = P()) => !hasCf(p) ? '' : (p.d1Id && STATE.data.d1.some(x => x.uuid === p.d1Id)) ? p.d1Id : (p.d1Id = ((STATE.data.d1.length ? STATE.data.d1 : await CF.d1List().catch(() => [])).find(x => x.name === 'cloudai-ssot') || await CF.d1Add('cloudai-ssot').catch(() => null))?.uuid || ''),
+    push: async (node, snap, p = P()) => {
+      const payload = JSON.stringify(snap);
+      if (node === 'D1') { const id = await SSOT.d1Id(p); if (!id) throw new Error('NO D1'); await CF.d1Sql(id, 'CREATE TABLE IF NOT EXISTS ssot(k TEXT PRIMARY KEY,v INT,body TEXT);'); await CF.d1Sql(id, "INSERT INTO ssot(k,v,body) VALUES('state',?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v,body=excluded.body;", [Number(snap.v) || 0, payload]); return 'D1'; }
+      if (node === 'GAS') { if (!hasGs(p)) throw new Error('NO GAS'); await REQ(`${URLS.UPL}/${encodeURIComponent(await GS.dbId(p))}?uploadType=media`, p.gTok, 'GAS', { method: 'PATCH', body: payload }); return 'GAS'; }
+      await saveLocal(); return 'LOCAL';
+    },
+    pull: async (node, p = P()) => {
+      if (node === 'D1') { const id = await SSOT.d1Id(p); return id ? safeParse((await CF.d1Sql(id, "SELECT body FROM ssot WHERE k='state' LIMIT 1;").catch(() => null))?.[0]?.results?.[0]?.body, null) : null; }
+      if (node === 'GAS') { const fid = hasGs(p) ? await GS.dbId(p).catch(() => '') : ''; return fid ? safeParse(await REQ(`${URLS.DRV}/${encodeURIComponent(fid)}?alt=media`, p.gTok, 'GAS', { raw: true }).catch(() => ''), null) : null; }
+      return null;
+    }
+  };
+
+  const syncPull = async (p = P(), force = false) => { for (const n of ['D1', 'GAS']) { const s = await SSOT.pull(n, p).catch(() => null); if (s && applySnap(s, force)) { await saveLocal(); return n; } } return 'LOCAL'; };
+  let _pushQ = Promise.resolve('LOCAL');
+  const syncPush = (p = P()) => (_pushQ = _pushQ.then(async () => { const s = buildSnap(); await saveLocal(); for (const n of ['D1', 'GAS', 'LOCAL']) { try { return await SSOT.push(n, s, p); } catch {} } return 'LOCAL'; }).catch(() => 'LOCAL'));
+
+  const $ = id => document.getElementById(id);
+  const say = m => { if ($('msg')) $('msg').textContent = String(m ?? 'OK'); };
+  const openExt = u => isHttp(u) && window.open(u, '_blank', 'noopener,noreferrer');
+  const el = (tag, props = {}, kids = []) => { const { act, dataset, ...rest } = props, n = Object.assign(document.createElement(tag), rest); if (act) n.dataset.act = act; if (dataset) Object.assign(n.dataset, dataset); kids.forEach(c => n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c)); return n; };
+  const dl = (name, data, type = 'application/octet-stream') => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })), a = Object.assign(document.createElement('a'), { href: u, download: name }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+  const cp = async text => { const s = String(text ?? ''); try { if (navigator.clipboard?.writeText) return await navigator.clipboard.writeText(s); } catch {} const a = Object.assign(document.createElement('textarea'), { value: s, style: 'position:fixed;opacity:0' }); document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch {} a.remove(); };
+  const applyPatch = (src, patch) => {
+    const re = /^<{7} SEARCH\n([\s\S]*?)\n={7}\n([\s\S]*?)(?:\n)?^>{7} REPLACE$/gm; let out = String(src ?? ''), hits = 0, m;
+    while ((m = re.exec(String(patch ?? '').replace(/\r\n/g, '\n')))) { const i = out.indexOf(m[1]); if (i < 0) throw new Error(`BLOK #${hits + 1} TIDAK COCOK`); if (out.indexOf(m[1], i + 1) >= 0) throw new Error(`BLOK #${hits + 1} AMBIGU`); out = out.slice(0, i) + m[2] + out.slice(i + m[1].length); hits++; }
+    if (!hits) throw new Error('FORMAT SEARCH/REPLACE INVALID');
+    return { text: out, hits };
+  };
+
+  const restyleRow = box => { if (!box) return; let prev = false; [...box.children].forEach(c => { if (c.hidden || !['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(c.tagName)) return; if (c.tagName !== 'BUTTON' || 'val' in c.dataset) { prev = c.classList.contains('u'); return; } if (prev && c.classList.contains('u')) c.classList.remove('u'); prev = c.classList.contains('u'); }); };
+  const restyleAll = () => [$('frm'), $('aiBar'), $('aiCfgBox'), $('aiSysBox'), document.querySelector('header'), document.querySelector('footer')].forEach(restyleRow);
+  const curTheme = () => STATE.db.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const applyTheme = (t = curTheme()) => { const d = document.documentElement, b = $('bTh'); d.dataset.th = t; if (b) { b.textContent = t === 'dark' ? '☾' : '☀'; b.classList.toggle('u', t === 'dark'); } restyleAll(); };
+  const armCfm = k => { clearTimeout(STATE.ui.cfmT); STATE.ui[k] = 1; STATE.ui.cfmT = setTimeout(rstCfm, CFG.CFM_TTL); };
+  const rstCfm = () => { clearTimeout(STATE.ui.cfmT); STATE.ui.cfm = STATE.ui.cfmFlt = STATE.ui.cfmFile = STATE.ui.cfmClr = 0; [['bDelFlt', false], ['dl', true], ['bFDl', false], ['bGDl', false]].forEach(([id, inv]) => { if ($(id)) { $(id).textContent = '×'; $(id).classList.toggle('u', inv); } }); if ($('bClrCache')) { $('bClrCache').textContent = 'C'; $('bClrCache').classList.remove('u'); } restyleAll(); };
+  const PIPE = async (lbl, fn, key = '') => { if (key && STATE.ui.busy.has(key)) return; if (key) STATE.ui.busy.add(key); STATE.ui.jobs++; rstCfm(); if (lbl) say(STATE.ui.jobs > 1 ? `${lbl} (${STATE.ui.jobs})` : lbl); try { return await fn(); } catch (e) { say(e?.name === 'TimeoutError' ? 'TIMEOUT' : (e?.message || String(e))); } finally { if (key) STATE.ui.busy.delete(key); STATE.ui.jobs = Math.max(0, STATE.ui.jobs - 1); } };
+
+  const pgBaseUrl = it => it.subdomain ? `https://${it.subdomain}` : `https://${it.name}.pages.dev`;
+  const commitVfs = async (n, path, content, prev = '') => { const box = vfsOf(n); if (prev && prev !== path) { delete box[prev]; STATE.db.del.push({ k: `${vfsKey(n)}/${prev}`, ts: Date.now() }); } box[path] = content; pruneVfs(n); await saveLocal(); };
+  const fetchLiveFile = async (proj, path) => { const r = await fetch(`${pgBaseUrl(proj)}/${path.replace(/^\/+/, '')}`, { cache: 'no-store' }).catch(() => null); return r?.ok ? r.text() : ''; };
+  const syncCloudFiles = async proj => {
+    if (!proj?.name) return; const box = vfsOf(proj.name);
+    if (!('index.html' in box)) { const h = await fetchLiveFile(proj, 'index.html'); if (h) box['index.html'] = h; }
+    const depId = proj.latest_deployment?.id || proj.canonical_deployment?.id;
+    if (depId && hasCf()) { const dep = await CF.pgDepGet(proj.name, depId).catch(() => null); Object.keys(dep?.files || dep?.manifest || {}).forEach(k => { const c = cleanPath(k); if (c && !(c in box)) box[c] = null; }); }
+  };
+  const buildDeployTasks = async (proj, fb = null) => {
+    const box = vfsOf(proj.name), out = []; if (!Object.keys(box).length && fb) Object.assign(box, vfsOf(fb.name));
+    for (const [path, val] of Object.entries(box)) {
+      const txt = val === null ? (box[path] = await fetchLiveFile(fb || proj, path)) : val;
+      if (val === null && !txt) { delete box[path]; continue; }
+      if (txt !== undefined && txt !== null) {
+        const mt = mimeOf(path), blob = typeof txt === 'string' && txt.startsWith(B64_PFX) ? b64ToBlob(txt.slice(B64_PFX.length), mt) : new Blob([txt], { type: mt });
+        out.push({ path, blob });
+      }
+    }
+    return out;
+  };
+  const deployPgIfAny = async (n, proj, br, fb = null) => { const tasks = await buildDeployTasks(proj, fb); if (tasks.length) { const r = await CF.pgDeploy(n, tasks, br); if (r?.id) { const d = await CF.pgWait(n, r.id); if (d?.latest_stage?.status === 'failure') throw new Error('DEPLOY PAGES GAGAL'); } } };
+  const archivePg = async (n, fp) => { const box = vfsOf(n); if (!STATE.ui.old || !(fp in box)) return; const p = STATE.data.pages.find(x => x.name === n), t = box[fp] === null ? (p ? await fetchLiveFile(p, fp) : '') : box[fp]; if (t !== undefined && t !== null) { box[verPath(fp, nextVer(fp, Object.keys(box)))] = t; pruneVfs(n); } };
+  const putGhSafe = async (full, fp, txt, br, cur = null, fbSha = '', isB64 = false) => { await archiveGh(full, fp, br, cur); const lat = STATE.ui.old ? await GH.get(full, fp, br).catch(() => cur) : cur; return GH.put(full, fp, txt, br, lat?.sha || fbSha, isB64); };
+  const archiveGh = async (full, fp, br, curObj = null) => { if (!STATE.ui.old) return; const cur = curObj || await GH.get(full, fp, br).catch(() => null); if (!cur?.content) return; const oldFp = verPath(fp, nextVer(fp, Object.keys(STATE.ui.ghSha))), curOld = await GH.get(full, oldFp, br).catch(() => null), r = await GH.put(full, oldFp, String(cur.content).replace(/\s+/g, ''), br, curOld?.sha || '', true).catch(() => null); if (r?.content?.sha) STATE.ui.ghSha[oldFp] = r.content.sha; };
+
+  const splitKeys = s => [...new Set(String(s || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+  const normApi = u => { const b = String(u || '').trim().replace(/\/+$/, ''); return !b ? '' : /\/(?:chat\/completions|generateContent)$/i.test(b) ? b : /\/v\d+(?:beta\d*)?$/i.test(b) ? `${b}/chat/completions` : `${b}/v1/chat/completions`; };
+  const parseAiEntry = raw => {
+    const s = String(raw || '').trim(); if (!s) return null;
+    if (/^https?:\/\//i.test(s)) { const i = s.indexOf('|'); return { p: 'custom', api: normApi(i > 0 ? s.slice(0, i) : s), k: i > 0 ? s.slice(i + 1).trim() : 'free' }; }
+    const ci = s.indexOf(':');
+    if (ci > 1 && ci < 24 && !/^AIza|^gsk_|^sk-|^nvapi-|^hf_|^csk-|^gh[pousr]_|^github_pat_/i.test(s)) {
+      const p = s.slice(0, ci).toLowerCase(), k = s.slice(ci + 1).trim();
+      if (p === 'cf' && k.includes(':')) { const [acc, tok] = k.split(':'); return { p: 'cloudflare', api: `${URLS.CF}/accounts/${encodeURIComponent(acc)}/ai/v1/chat/completions`, k: tok }; }
+      return { p, k };
+    }
+    const p = /^AIza/i.test(s) ? 'google' : /^gsk_/i.test(s) ? 'groq' : /^sk-or-/i.test(s) ? 'openrouter' : /^nvapi-/i.test(s) ? 'nvidia' : /^hf_/i.test(s) ? 'huggingface' : /^csk-/i.test(s) ? 'cerebras' : /^gh[pousr]_|^github_pat_/i.test(s) ? 'github-models' : /^xai-/i.test(s) ? 'xai' : /^sk-ant-/i.test(s) ? 'anthropic' : 'openai';
+    return { p, k: s };
+  };
+  const allAiEntries = () => {
+    const raw = [P().gemKey, ...STATE.db.profs.map(x => x.gemKey)].join(','), list = splitKeys(raw).map(parseAiEntry).filter(x => x?.k);
+    [P(), ...STATE.db.profs].forEach(pr => {
+      if (pr.ghTok) list.push({ p: 'github-models', k: pr.ghTok.trim() }, { p: 'github-copilot', k: pr.ghTok.trim() });
+      if (pr.token && pr.accId) list.push({ p: 'cloudflare', api: `${URLS.CF}/accounts/${encodeURIComponent(pr.accId.trim())}/ai/v1/chat/completions`, k: pr.token.trim() });
+    });
+    const seen = new Set(); return list.filter(x => { const sig = `${x.p}|${x.api || ''}|${x.k}`; return !seen.has(sig) && seen.add(sig); });
+  };
+  const syncProvSel = () => {
+    const sel = $('aiProvSel'); if (!sel) return;
+    const keys = allAiEntries(), activeProvs = new Set(keys.map(x => x.p));
+    const opts = [{ v: 'auto', t: 'AUTO' }];
+    [...DYN.provs.values()].sort((a, b) => (activeProvs.has(b.id) - activeProvs.has(a.id)) || a.name.localeCompare(b.name)).forEach(pr => opts.push({ v: pr.id, t: `${activeProvs.has(pr.id) ? '★ ' : ''}${pr.name}` }));
+    activeProvs.forEach(pid => { if (!DYN.provs.has(pid)) opts.push({ v: pid, t: `★ ${pid.toUpperCase()}` }); });
+    if (!opts.some(o => o.v === STATE.ui.aiProv)) STATE.ui.aiProv = 'auto';
+    sel.replaceChildren(...opts.map(o => el('option', { value: o.v, textContent: o.t, selected: o.v === STATE.ui.aiProv })));
+  };
+  const syncLiveRegistry = async () => {
+    if (DYN.regDone) return;
+    const j = await execNet(12000, async signal => { const r = await fetch(URLS.REG[0], { signal }); if (!r.ok) throw new Error(); return safeParse(await r.text().catch(() => '{}'), {}); }).catch(() => null);
+    if (j && typeof j === 'object') {
+      DYN.regDone = true;
+      Object.entries(j).forEach(([id, v]) => {
+        if (!v || typeof v !== 'object') return;
+        const pid = String(id).toLowerCase(), isGem = pid === 'google' || /generativelanguage\.googleapis\.com/i.test(v.api || '');
+        const api = isGem ? URLS.GEM : normApi(v.api);
+        if (!api) return;
+        const mIds = Object.keys(v.models || {}).filter(m => !/embed|whisper|tts|dall-e|imagen|veo|audio|transcribe|live|dialog|robotics|moderation/i.test(m));
+        DYN.provs.set(pid, { id: pid, name: String(v.name || pid.toUpperCase()), api, gem: isGem, models: mIds });
+      });
+    }
+    if (!DYN.provs.has('google')) DYN.provs.set('google', { id: 'google', name: 'Google', api: URLS.GEM, gem: true, models: [] });
+    if (!DYN.provs.has('github-models')) DYN.provs.set('github-models', { id: 'github-models', name: 'GitHub Models', api: 'https://models.github.ai/inference/chat/completions', gem: false, models: [] });
+    if (!DYN.provs.has('github-copilot')) DYN.provs.set('github-copilot', { id: 'github-copilot', name: 'GitHub Copilot', api: 'https://api.githubcopilot.com/chat/completions', gem: false, models: [] });
+    if (!DYN.provs.has('cloudflare')) DYN.provs.set('cloudflare', { id: 'cloudflare', name: 'Cloudflare Workers AI', api: '', gem: false, models: [] });
+    syncProvSel();
+  };
+  const isViableModel = id => { const s = String(id || ''), n = s.includes(':') ? s.split(':').slice(1).join(':') : s.replace(/^models\//, ''); return !!n && !DYN.bad.has(s) && !DYN.bad.has(n) && !/embedding|embed|imagen|veo|aqa|tts|audio|transcribe|live|dialog|robotics|deep-research|computer-use|whisper|dall-e|moderation/i.test(n); };
+  const modelScore = id => { const s = String(id || ''), v = +(s.match(/(\d+(?:\.\d+)?)/)?.[1] || 0), t = /pro|ultra|opus|large|70b|72b|405b|r1|o3|o1/i.test(s) ? 300 : /lite|mini|nano|8b|3b|1b|haiku|small/i.test(s) ? 100 : /flash|sonnet|medium|32b|27b/i.test(s) ? 200 : 150, st = /-(?:preview|latest|exp)\b/i.test(s) ? 0 : 10; return v * 1000 + t + st; };
+  const rankModels = mid => {
+    const provFilter = STATE.ui.aiProv !== 'auto' ? STATE.ui.aiProv : '';
+    const pool = DYN.models.filter(x => (!provFilter || x.p === provFilter) && isViableModel(`${x.p}:${x.m}`));
+    const byVer = [...pool].sort((a, b) => modelScore(b.m) - modelScore(a.m));
+    const p = STATE.ui.aiModel !== 'auto' ? [STATE.ui.aiModel] : [];
+    const w = mid === 'fast' ? [/lite|mini|nano|8b|haiku|small/i, /flash|sonnet/i, /pro|ultra|opus|70b|r1/i] : [/pro|ultra|opus|70b|r1|o3/i, /flash|sonnet/i, /lite|mini|nano|8b/i];
+    const ranked = w.flatMap(r => byVer.filter(x => r.test(x.m))).concat(byVer).map(x => `${x.p}:${x.m}`);
+    return [...new Set([...p, ...ranked])];
+  };
+  const fetchProviderModels = async entry => {
+    const info = DYN.provs.get(entry.p), api = entry.api || info?.api || '';
+    if (!entry.k || !api) return [];
+    const isGem = info?.gem || entry.p === 'google' || /generativelanguage\.googleapis\.com/i.test(api);
+    const mUrl = isGem ? `${URLS.GEM}?pageSize=100` : api.replace(/\/chat\/completions$/i, '/models');
+    const hdrs = isGem ? { 'x-goog-api-key': entry.k } : entry.p === 'github-copilot' ? { Authorization: `Bearer ${entry.k}`, 'Copilot-Integration-Id': 'vscode-chat' } : { Authorization: `Bearer ${entry.k}` };
+    const j = await execNet(10000, async signal => { const r = await fetch(mUrl, { headers: hdrs, signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return safeParse(await r.text().catch(() => '{}'), {}); }).catch(() => null);
+    let ids = isGem ? (j?.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, '')) : (Array.isArray(j) ? j : (j?.data || j?.models || [])).map(m => typeof m === 'string' ? m : (m.id || m.name)).filter(Boolean);
+    if (!ids.length && info?.models?.length) ids = info.models;
+    return [...new Set(ids)].filter(id => isViableModel(`${entry.p}:${id}`)).map(m => ({ p: entry.p, m }));
+  };
+  const syncModels = async () => {
+    await syncLiveRegistry();
+    const entries = allAiEntries(), byP = new Map();
+    entries.forEach(e => { if (!byP.has(e.p)) byP.set(e.p, e); });
+    const res = await Promise.all([...byP.values()].map(fetchProviderModels));
+    const merged = res.flat();
+    if (merged.length) {
+      const seen = new Set();
+      DYN.models = merged.filter(x => { const k = `${x.p}:${x.m}`; return !seen.has(k) && seen.add(k); });
+      syncModelSel();
+    }
+  };
+
+  const TOOL_DEF = { name: 'crud_system', description: 'CRUD/Copy/SQL across pages, workers, d1, scripts, spreadsheets, github, profil.', parameters: { type: 'object', properties: { module: { type: 'string', enum: ['pages', 'workers', 'd1', 'scripts', 'spreadsheets', 'github', 'profil'] }, action: { type: 'string', enum: ['create', 'read', 'update', 'delete', 'copy', 'sql'] }, name: { type: 'string' }, target: { type: 'string' }, path: { type: 'string' }, content: { type: 'string' } }, required: ['module', 'action'] } };
+  const execTool = async a => {
+    const m = a.module, act = a.action, raw = String(a.name || '').trim(), slug = slugify(raw, m === 'github'), tRaw = String(a.target || '').trim(), tSlug = slugify(tRaw || (raw ? `${raw}-copy` : ''), m === 'github');
+    if ((act === 'delete' || act === 'sql') && a._confirmed !== true) throw new Error(`KONFIRMASI DIBUTUHKAN: Tulis "KONFIRMASI" di prompt untuk "${act}" pada "${m}".`);
+    if (m === 'profil') {
+      if (act === 'read') return STATE.db.profs.map(x => ({ id: x.id, name: x.n, active: x.id === STATE.db.cur }));
+      const i = STATE.db.profs.findIndex(x => x.id === raw || String(x.n || '').toLowerCase() === raw.toLowerCase());
+      if (act === 'copy' && i >= 0) { const s = STATE.db.profs[i], nm = uniqueProf(tRaw || `${s.n}-copy`); STATE.db.profs.push({ ...clone(s), id: uid('p'), n: nm, v: 1 }); await saveLocal(); return `PROFIL ${s.n} COPIED TO ${nm}`; }
+      if (act === 'delete' && i >= 0) { const rm = STATE.db.profs[i]; await SCHEMAS.profil.del(i, false); return `PROFIL ${rm.n} DELETED`; }
+      if (act === 'update' && i >= 0 && tRaw) { STATE.db.profs[i].n = uniqueProf(tRaw, i); await saveLocal(); return `PROFIL UPDATED TO ${STATE.db.profs[i].n}`; }
+      if (act === 'create' && raw) { const nm = uniqueProf(raw); STATE.db.profs.push({ ...defProf(nm), id: uid('p'), v: 1 }); await saveLocal(); return `PROFIL ${nm} CREATED`; }
+      throw new Error('AKSI PROFIL INVALID');
+    }
+    if (m === 'pages') {
+      if (act === 'read') return (await CF.pgList()).map(x => x.name);
+      if (act === 'copy') { const src = STATE.data.pages.find(x => x.name === raw || x.name === slug); if (!src || !tSlug) throw new Error('PAGES INVALID'); await syncCloudFiles(src); const sv = vfsOf(src.name), dv = vfsOf(tSlug); for (const [k, v] of Object.entries(sv)) dv[k] = v === null ? (sv[k] = await fetchLiveFile(src, k)) : v; const br = src.production_branch || 'main', dst = STATE.data.pages.find(x => x.name === tSlug) || await CF.pgAdd(tSlug, br), b = getBind('pg', src.name); if (!STATE.data.pages.some(x => x.name === tSlug)) STATE.data.pages.push(dst); await CF.pgBind(tSlug, { wk: b.wk || '', d1: b.d1 || '', br }).catch(() => {}); setBind('pg', tSlug, { wk: b.wk || '', d1: b.d1 || '', br }); await deployPgIfAny(tSlug, dst, br, src); return `PAGES ${src.name} COPIED TO ${tSlug}`; }
+      if (act === 'delete') { if (!slug) throw new Error('NAMA KOSONG'); delete STATE.db.vfs[vfsKey(slug)]; STATE.db.del.push({ k: vfsKey(slug), ts: Date.now() }); delBind('pg', slug, 'pg'); await CF.pgDel(slug); STATE.data.pages = STATE.data.pages.filter(x => x.name !== slug); return `PAGES ${slug} DELETED`; }
+      if (!slug) throw new Error('NAMA KOSONG');
+      let proj = STATE.data.pages.find(x => x.name === slug); if (!proj) { proj = await CF.pgAdd(slug, 'main'); if (proj) STATE.data.pages.push(proj); }
+      const fp = cleanPath(a.path) || (a.content !== undefined ? 'index.html' : '');
+      if (fp && a.content !== undefined) await commitVfs(slug, fp, a.content, '');
+      await deployPgIfAny(slug, proj, proj.production_branch || 'main');
+      return fp ? `PAGES ${slug}/${fp} LIVE` : `PAGES ${slug} READY`;
+    }
+    if (m === 'workers') {
+      if (act === 'read') return (await CF.wkList()).map(x => x.id);
+      if (act === 'copy') { if (!slug || !tSlug) throw new Error('WORKER INVALID'); const b = getBind('wk', slug); await CF.wkPut(tSlug, await CF.wkGet(slug), b.d1 || '', b.pg || ''); if (!STATE.data.workers.some(x => x.id === tSlug)) STATE.data.workers.push({ id: tSlug }); setBind('wk', tSlug, { d1: b.d1 || '', pg: b.pg || '' }); return `WORKER ${slug} COPIED TO ${tSlug}`; }
+      if (act === 'delete') { if (!slug) throw new Error('NAMA KOSONG'); delBind('wk', slug, 'wk'); await CF.wkDel(slug); STATE.data.workers = STATE.data.workers.filter(x => x.id !== slug); return `WORKER ${slug} DELETED`; }
+      if (!slug) throw new Error('NAMA KOSONG');
+      const b = getBind('wk', slug); await CF.wkPut(slug, a.content || '', b.d1 || '', b.pg || ''); if (!STATE.data.workers.some(x => x.id === slug)) STATE.data.workers.push({ id: slug }); return `WORKER ${slug} SAVED`;
+    }
+    if (m === 'd1') {
+      if (act === 'read') return (await CF.d1List()).map(x => ({ name: x.name, uuid: x.uuid }));
+      const d = STATE.data.d1.find(x => x.name === raw || x.name === slug || x.uuid === raw);
+      if (act === 'copy') { if (!d) throw new Error('D1 TIDAK DITEMUKAN'); const dn = tRaw || `${d.name}-copy`, created = await CF.d1Add(dn), nid = created?.uuid; if (!nid) throw new Error('GAGAL BUAT D1'); STATE.data.d1.push(created); const dump = await CF.d1Sql(d.uuid, "SELECT sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';").catch(() => []); for (const s of (dump?.[0]?.results || []).map(r => r.sql).filter(Boolean)) await CF.d1Sql(nid, `${s};`).catch(() => {}); return `D1 ${d.name} COPIED TO ${dn} (${nid})`; }
+      if (act === 'delete') { if (!d) throw new Error('D1 TIDAK DITEMUKAN'); delBind('d1', d.uuid, 'd1'); await CF.d1Del(d.uuid); STATE.data.d1 = STATE.data.d1.filter(x => x.uuid !== d.uuid); return `D1 ${d.name} DELETED`; }
+      let id = d?.uuid; if (!id) { const created = await CF.d1Add(raw || 'app-db'); id = created?.uuid; if (created) STATE.data.d1.push(created); }
+      if (a.content && id) { const r = await CF.d1Sql(id, a.content); const rows = (Array.isArray(r) ? r : []).flatMap(x => x?.results || []); return JSON.stringify(rows.length ? rows : 'OK'); }
+      return `D1 ${raw} READY (${id})`;
+    }
+    if (m === 'github') {
+      if (act === 'read') return (await GH.list()).map(x => x.full_name);
+      const repo = STATE.data.repos.find(x => x.name === raw || x.name === slug || x.full_name === raw);
+      if (act === 'copy') { if (!repo) throw new Error('REPO TIDAK DITEMUKAN'); const dst = await GH.add(tSlug || `${repo.name}-copy`, !!repo.private), sb = repo.default_branch || 'main', db = dst.default_branch || 'main'; if (dst) STATE.data.repos.push(dst); for (const it of await GH.tree(repo.full_name, sb)) { const j = await GH.get(repo.full_name, it.path, sb).catch(() => null); if (typeof j?.content === 'string') { const ex = await GH.get(dst.full_name, it.path, db).catch(() => null); await GH.put(dst.full_name, it.path, String(j.content).replace(/\s+/g, ''), db, ex?.sha || '', true).catch(() => {}); } } setBind('gh', dst.full_name, { br: db }); return `GITHUB ${repo.full_name} COPIED TO ${dst.full_name}`; }
+      if (act === 'delete') { if (!repo) throw new Error('REPO TIDAK DITEMUKAN'); delBind('gh', repo.full_name); await GH.del(repo.full_name); STATE.data.repos = STATE.data.repos.filter(x => x.full_name !== repo.full_name); return `REPO ${repo.full_name} DELETED`; }
+      let tgt = repo; if (!tgt) { tgt = await GH.add(slug || 'new-repo', false); if (tgt) STATE.data.repos.push(tgt); }
+      const br = tgt.default_branch || 'main', fp = cleanPath(a.path) || (a.content !== undefined ? 'index.html' : '');
+      if (fp && a.content !== undefined) { const cur = await GH.get(tgt.full_name, fp, br).catch(() => null); await GH.put(tgt.full_name, fp, a.content, br, cur?.sha || ''); }
+      return fp ? `GITHUB ${tgt.full_name}/${fp} COMMITTED` : `GITHUB ${tgt.full_name} READY`;
+    }
+    if (m === 'scripts') {
+      if (act === 'read') return STATE.data.scripts.map(x => ({ id: x.id, name: x.name }));
+      const sc = STATE.data.scripts.find(x => x.name === raw || x.id === raw);
+      if (act === 'copy') { if (!sc) throw new Error('SCRIPT TIDAK DITEMUKAN'); const dn = tRaw || `${sc.name}-copy`, code = await GS.gsGet(sc.id), sid = STATE.data.spreadsheets.find(s => (sc.parents || []).includes(s.id) || s.id === getBind('gs', sc.id).ss)?.id || ''; const r = await gApi(URLS.SCR, { method: 'POST', body: JSON.stringify({ title: dn, ...(sid ? { parentId: sid } : {}) }) }); await GS.gsPut(r.scriptId, code); STATE.data.scripts.push({ id: r.scriptId, name: dn }); setBind('gs', r.scriptId, { ss: sid }); return `SCRIPT ${sc.name} COPIED TO ${dn}`; }
+      if (act === 'delete') { if (!sc) throw new Error('SCRIPT TIDAK DITEMUKAN'); await GS.patch(sc.id, { trashed: true }); delBind('gs', sc.id, 'gs'); STATE.data.scripts = STATE.data.scripts.filter(x => x.id !== sc.id); return `SCRIPT ${sc.name} DELETED`; }
+      const id = sc ? sc.id : (await gApi(URLS.SCR, { method: 'POST', body: JSON.stringify({ title: raw || 'AI_Script' }) })).scriptId;
+      if (!sc) STATE.data.scripts.push({ id, name: raw || 'AI_Script' });
+      if (a.content !== undefined) await GS.gsPut(id, a.content); return `SCRIPT ${raw || id} SAVED`;
+    }
+    if (m === 'spreadsheets') {
+      if (act === 'read') return STATE.data.spreadsheets.map(x => ({ id: x.id, name: x.name }));
+      const ss = STATE.data.spreadsheets.find(x => x.name === raw || x.id === raw);
+      if (act === 'copy') { if (!ss) throw new Error('SHEET TIDAK DITEMUKAN'); const r = await GS.copy(ss.id, tRaw || `${ss.name}-copy`); STATE.data.spreadsheets.push({ id: r.id, name: tRaw || `${ss.name}-copy` }); return `SHEET ${ss.name} COPIED (${r.id})`; }
+      if (act === 'delete') { if (!ss) throw new Error('SHEET TIDAK DITEMUKAN'); await GS.patch(ss.id, { trashed: true }); delBind('ss', ss.id, 'ss'); STATE.data.spreadsheets = STATE.data.spreadsheets.filter(x => x.id !== ss.id); return `SHEET ${ss.name} DELETED`; }
+      if (ss) { if (raw && raw !== ss.name) { await GS.patch(ss.id, { name: raw }); ss.name = raw; } return `SHEET ${ss.name} UPDATED`; }
+      const r = await gApi(URLS.SHT, { method: 'POST', body: JSON.stringify({ properties: { title: raw || 'AI_Sheet' } }) }); STATE.data.spreadsheets.push({ id: r.spreadsheetId, name: raw || 'AI_Sheet' }); return `SHEET ${raw} CREATED (${r.spreadsheetId})`;
+    }
+    throw new Error('MODULE UNKNOWN');
+  };
+
+  const extFb = txt => {
+    const out = [], s = String(txt || '');
+    for (const m of s.matchAll(/```(?:crud_system|json)?\s*([\s\S]*?)```/gi)) { const p = safeParse(m[1].trim(), null); if (p?.module && p?.action) out.push({ id: `fb_${Date.now()}_${out.length}`, name: 'crud_system', args: p }); }
+    return out;
+  };
+  const stripFb = txt => String(txt || '').replace(/```(?:crud_system|json)?\s*\{[\s\S]*?"module"\s*:[\s\S]*?"action"\s*:[\s\S]*?\}\s*```/gi, '').trim();
+
+  const callProvider = async (entry, mc, sys, msgs, att, model, extSig = null) => {
+    const info = DYN.provs.get(entry.p), api = entry.api || info?.api || '';
+    if (!api) throw new Error(`API ${entry.p} KOSONG`);
+    const isGem = info?.gem || entry.p === 'google' || /generativelanguage\.googleapis\.com/i.test(api);
+    const stepMs = (mc.id === 'pro' || mc.id === 'think') ? 25000 : 12000;
+    const post = (url, headers, b) => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(new DOMException('TimeoutError', 'TimeoutError')), stepMs);
+      const onExt = () => ac.abort(extSig.reason);
+      if (extSig) { if (extSig.aborted) { clearTimeout(t); return Promise.reject(extSig.reason); } extSig.addEventListener('abort', onExt, { once: true }); }
+      return fetch(url, { method: 'POST', headers, body: JSON.stringify(b), signal: ac.signal })
+        .then(async r => { const d = safeParse(await r.text().catch(() => '{}'), {}); if (!r.ok) throw new Error(d?.error?.message || d?.message || `${entry.p.toUpperCase()} HTTP ${r.status}`); return d; })
+        .finally(() => { clearTimeout(t); extSig?.removeEventListener('abort', onExt); });
+    };
+    if (isGem) {
+      const url = `${URLS.GEM}/${encodeURIComponent(model)}:generateContent`, hdr = { 'Content-Type': 'application/json', 'x-goog-api-key': entry.k };
+      const contents = msgs.map((m, i) => m.role === 'tool' ? { role: 'user', parts: [{ functionResponse: { name: m.name, response: { result: m.content } } }] } : m.calls?.length ? { role: 'model', parts: [...(m.content ? [{ text: m.content }] : []), ...m.calls.map(c => ({ functionCall: { name: c.name, args: c.args }, ...(c.sig ? { thoughtSignature: c.sig } : {}) }))] } : { role: m.role === 'model' ? 'model' : 'user', parts: [{ text: m.content || '' }, ...(i === msgs.length - 1 && m.role === 'user' && att?.b64 ? [{ inlineData: { mimeType: att.mime || 'image/png', data: att.b64 } }] : [])] });
+      const body = { systemInstruction: { parts: [{ text: sys }] }, contents, ...(mc.think ? { generationConfig: { thinkingConfig: /gemini-(?:3|4)/.test(model) ? { thinkingLevel: mc.think } : { thinkingBudget: mc.think === 'minimal' ? (/pro/i.test(model) ? 128 : 0) : 4096 } } } : {}) };
+      let j; try { j = await post(url, hdr, { ...body, tools: STATE.ui.aiWeb ? [{ google_search: {} }] : [{ functionDeclarations: [TOOL_DEF] }] }); } catch (e) { if (extSig?.aborted) throw e; const em = e?.message || ''; if (/thought_signature/i.test(em)) j = await post(url, hdr, { ...body, contents: contents.map(ct => ct.role === 'model' ? { ...ct, parts: ct.parts.map(pt => pt.functionCall ? { text: `[CALL ${pt.functionCall.name}: ${JSON.stringify(pt.functionCall.args)}]` } : pt) } : ct), tools: STATE.ui.aiWeb ? [{ google_search: {} }] : [{ functionDeclarations: [TOOL_DEF] }] }); else if (/Multiturn chat is not enabled/i.test(em) && contents.length > 1) j = await post(url, hdr, { ...body, contents: contents.slice(-1) }); else if (/Function calling is not enabled|tools is not supported/i.test(em)) j = await post(url, hdr, body); else throw e; }
+      const cand = j?.candidates?.[0], turn = cand?.content; if (!turn?.parts?.length) throw new Error('RESPON GEMINI KOSONG');
+      const sources = []; (cand?.groundingMetadata?.groundingChunks || []).forEach(g => g?.web?.uri && !sources.some(s => s.uri === g.web.uri) && sources.push({ title: g.web.title || g.web.uri, uri: g.web.uri }));
+      let calls = turn.parts.filter(p => p.functionCall).map((p, idx) => ({ id: `gc_${Date.now()}_${idx}`, name: p.functionCall.name, args: p.functionCall.args || {}, sig: p.thoughtSignature || '' }));
+      const raw = turn.parts.filter(p => !p.thought && p.text).map(p => p.text).join('\n').trim();
+      if (!calls.length && !STATE.ui.aiWeb) calls = extFb(raw);
+      return { text: calls.length ? stripFb(raw) : raw, calls, sources, model: `${entry.p}:${model}` };
+    }
+    const messages = [{ role: 'system', content: sys }, ...msgs.map((m, i) => m.role === 'tool' ? { role: 'tool', tool_call_id: m.id, content: String(m.content || '') } : m.calls?.length ? { role: 'assistant', content: m.content || null, tool_calls: m.calls.map(c => ({ id: c.id, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args || {}) } })) } : (i === msgs.length - 1 && m.role === 'user' && att?.b64 && /^image\//i.test(att.mime || '')) ? { role: 'user', content: [{ type: 'text', text: m.content || '' }, { type: 'image_url', image_url: { url: `data:${att.mime};base64,${att.b64}` } }] } : { role: m.role === 'model' ? 'assistant' : 'user', content: m.content || '' })];
+    const headers = { 'Content-Type': 'application/json', ...(entry.k && entry.k !== 'free' ? { Authorization: `Bearer ${entry.k}` } : {}), ...(entry.p === 'openrouter' ? { 'X-Title': 'cloudai' } : {}), ...(entry.p === 'github-copilot' ? { 'Copilot-Integration-Id': 'vscode-chat', 'Editor-Version': 'vscode/1.99.0' } : {}) };
+    let j; if (!STATE.ui.aiWeb) { try { j = await post(api, headers, { model, messages, tools: [{ type: 'function', function: TOOL_DEF }], tool_choice: 'auto' }); } catch (e) { if (extSig?.aborted || !/tool|function|not support|400|422/i.test(e?.message || '')) throw e; } }
+    if (!j) j = await post(api, headers, { model, messages });
+    const msg = j?.choices?.[0]?.message; if (!msg) throw new Error(`RESPON ${entry.p.toUpperCase()} KOSONG`);
+    const raw = String(msg.content || '').trim();
+    let calls = (msg.tool_calls || []).map((tc, idx) => ({ id: tc.id || `tc_${Date.now()}_${idx}`, name: tc.function?.name || 'crud_system', args: safeParse(tc.function?.arguments || '{}', {}) }));
+    if (!calls.length && !STATE.ui.aiWeb) calls = extFb(raw);
+    return { text: calls.length ? stripFb(raw) : raw, calls, sources: [], model: `${entry.p}:${model}` };
+  };
+
+  const shortAiErr = e => { const s = e?.name === 'TimeoutError' ? 'TIMEOUT' : String(e?.message || e || 'ERR').split('\n')[0].trim(); return /limit:\s*0/i.test(s) ? 'QUOTA 0' : /quota|429/i.test(s) ? 'RATE LIMIT' : s.slice(0, 64); };
+  const callAnyAi = async (entries, mc, sys, msgs, att, stopSig = null) => {
+    if (!entries.length) throw new Error('API KEY AI KOSONG');
+    if (!DYN.models.length) await syncModels().catch(() => {});
+    const seen = new Set(), errs = [];
+    while (true) {
+      const targets = rankModels(mc.id).filter(x => !seen.has(x));
+      if (!targets.length) break;
+      const fullId = targets[0];
+      seen.add(fullId);
+      const ci = fullId.indexOf(':'), pid = ci > 0 ? fullId.slice(0, ci) : 'google', m = ci > 0 ? fullId.slice(ci + 1) : fullId;
+      const pKeys = entries.filter(e => e.p === pid);
+      if (!pKeys.length) continue;
+      if (stopSig?.aborted) throw stopSig.reason || new DOMException('STOP', 'AbortError');
+      STATE.ui.aiCurModel = fullId;
+      say(`${mc.lbl}|${pid}:${m}...`);
+      const raceAc = new AbortController(), onStop = () => raceAc.abort(stopSig.reason), mErrs = [];
+      stopSig?.addEventListener('abort', onStop, { once: true });
+      try {
+        const win = await Promise.any(pKeys.map((ent, i) => callProvider(ent, mc, sys, msgs, att, m, raceAc.signal).catch(e => { const se = shortAiErr(e); mErrs.push(se); errs.push(`${pid}:${m}#${i + 1}:${se}`); throw e; })));
+        raceAc.abort();
+        return { ...win, usedMode: mc.lbl };
+      } catch {
+        if (mErrs.length === pKeys.length && mErrs.every(x => x === 'QUOTA 0')) { DYN.bad.add(fullId); DYN.models = DYN.models.filter(x => `${x.p}:${x.m}` !== fullId); syncModelSel(); }
+      } finally { stopSig?.removeEventListener('abort', onStop); }
+      if (stopSig?.aborted) throw stopSig.reason || new DOMException('STOP', 'AbortError');
+    }
+    throw new Error(errs.slice(0, 2).join(' | ') || 'SEMUA PROVIDER AI GAGAL');
+  };
+
+  const setAiBusy = busy => {
+    const btn = document.querySelector('#aiBar [data-act="ai"]');
+    STATE.ui.aiLock = !!busy;
+    if (btn) { btn.textContent = busy ? '■' : '➤'; btn.classList.toggle('u', !busy); restyleAll(); }
+  };
+
+  const sendAi = async (prompt, att, stopSig = null) => {
+    const chat = ensureChat(); if (!chat.turns.length) chat.title = prompt.slice(0, 32);
+    const sys = [chat.sys || STATE.db.aiSys || GEM_SYS, `TAB=${STATE.ui.tb}`, `SEL=${JSON.stringify(STATE.ui.sel)}`].join('\n');
+    const msgs = [...trimTurns(chat.turns).map(t => ({ role: t.role, content: t.text })), { role: 'user', content: att?.text ? `${prompt}\n\n[FILE: ${att.name}]\n${att.text}` : prompt }];
+    const okDel = /\b(?:konfirmasi|confirm|setuju|lanjut hapus|yes delete)\b/i.test(prompt), entries = allAiEntries(), mc = MODES.find(x => x.id === STATE.ui.aiMode) || MODES[0];
+    let mutated = false, reply = '', tag = mc.lbl, sources = [], done = false;
+    try {
+      for (let step = 0; step < 5; step++) {
+        if (stopSig?.aborted) throw stopSig.reason || new DOMException('STOP', 'AbortError');
+        const out = await callAnyAi(entries, mc, sys, msgs, step === 0 ? att : null, stopSig);
+        tag = `${out.usedMode || mc.lbl}|${out.model}`; sources = out.sources || sources;
+        if (!out.calls?.length) { reply = out.text || 'OK'; break; }
+        msgs.push({ role: 'model', content: out.text || '', calls: out.calls });
+        for (const c of out.calls) {
+          if (stopSig?.aborted) throw stopSig.reason || new DOMException('STOP', 'AbortError');
+          let res = ''; try { const args = { ...(c.args || {}), _confirmed: okDel }; res = JSON.stringify(await execTool(args)); if (args.action && args.action !== 'read') mutated = true; } catch (e) { res = `ERR: ${e?.message || e}`; }
+          msgs.push({ role: 'tool', id: c.id, name: c.name, content: res });
+        }
+      }
+      done = true;
+      return tag;
+    } finally {
+      if (done || mutated) {
+        chat.turns.push({ role: 'user', text: prompt, att: att?.name || '' }, { role: 'model', text: reply || (done ? 'OK' : '[STOP/PARTIAL]'), mode: tag, sources });
+        if (!STATE.db.chats.some(x => x.id === chat.id)) { if (STATE.ui.aiDraft === chat) STATE.ui.aiDraft = null; STATE.db.chats.unshift(chat); if (!STATE.db.curChat) STATE.db.curChat = chat.id; }
+        const idx = STATE.db.chats.findIndex(x => x.id === chat.id);
+        if (STATE.ui.tb === 'ai') {
+          if (STATE.ui.mode === 1 && (STATE.ui.idx === idx || STATE.ui.idx === -1)) { STATE.ui.idx = idx; openForm(idx); }
+          else if (STATE.ui.mode === 0) renderList();
+        }
+        await syncPush();
+      }
+      if (mutated) { await loadAll().catch(() => {}); if (STATE.ui.mode === 0 && STATE.ui.tb !== 'ai') renderList(); }
+    }
+  };
+
+  const listOf = (tb = STATE.ui.tb) => ({ profil: STATE.db.profs, pages: STATE.data.pages, workers: STATE.data.workers, d1: STATE.data.d1, scripts: STATE.data.scripts, spreadsheets: STATE.data.spreadsheets, github: STATE.data.repos, ai: STATE.db.chats }[tb] || []);
+  const loadAll = async () => { const p = P(), jobs = []; if (hasCf(p)) jobs.push(CF.pgList().then(r => STATE.data.pages = r).catch(() => {}), CF.wkList().then(r => STATE.data.workers = r).catch(() => {}), CF.d1List().then(r => STATE.data.d1 = r).catch(() => {})); if (hasGs(p)) jobs.push(GS.list('application/vnd.google-apps.script').then(r => STATE.data.scripts = r).catch(() => {}), GS.list('application/vnd.google-apps.spreadsheet').then(r => STATE.data.spreadsheets = r).catch(() => {})); if (hasGh(p)) jobs.push(GH.list().then(r => STATE.data.repos = r).catch(() => {})); await Promise.all(jobs); await syncPush(p); if (STATE.ui.mode === 0) renderList(); };
+
+  const setAiAtt = (att = null) => { STATE.ui.aiAtt = att; if ($('bAiFile')) { $('bAiFile').classList.toggle('u', !!att); $('bAiFile').textContent = att ? '✓' : '+'; } restyleAll(); };
+  const syncAiUi = () => {
+    const o = !!STATE.ui.aiOpen, co = o && !!STATE.ui.aiCfgOpen, so = co && !!STATE.ui.aiSysOpen;
+    if ($('aiBar')) $('aiBar').hidden = !o;
+    if ($('aiCfgBox')) $('aiCfgBox').hidden = !co;
+    if ($('aiSysBox')) { $('aiSysBox').hidden = !so; if (so && $('aiSysTxt')) $('aiSysTxt').value = curChat()?.sys || STATE.db.aiSys || ''; }
+    $('bAiTog')?.classList.toggle('u', o); $('bAiWeb')?.classList.toggle('u', !!STATE.ui.aiWeb); $('bAiSys')?.classList.toggle('u', so || !!(curChat()?.sys || STATE.db.aiSys));
+    document.querySelector('#aiBar [data-act="aiCfg"]')?.classList.toggle('u', co); restyleAll();
+  };
+  const syncModelSel = () => {
+    const sel = $('aiModelSel'); if (!sel) return;
+    const pf = STATE.ui.aiProv !== 'auto' ? STATE.ui.aiProv : '';
+    const sorted = DYN.models.filter(x => (!pf || x.p === pf) && isViableModel(`${x.p}:${x.m}`)).sort((a, b) => modelScore(b.m) - modelScore(a.m));
+    const list = [{ v: 'auto', t: 'AUTO' }, ...sorted.map(x => ({ v: `${x.p}:${x.m}`, t: pf ? x.m : `${x.p} · ${x.m}` }))];
+    if (!list.some(x => x.v === STATE.ui.aiModel)) STATE.ui.aiModel = 'auto';
+    sel.replaceChildren(...list.map(o => el('option', { value: o.v, textContent: o.t, selected: o.v === STATE.ui.aiModel })));
+  };
+  const getRows = () => { const q = ($('q')?.value || '').trim().toLowerCase(), raw = listOf().map((it, i) => ({ it, i })), f = q ? raw.filter(({ it }) => JSON.stringify(it).toLowerCase().includes(q)) : raw; return STATE.ui.sDir ? f.reverse() : f; };
+  const clrSel = () => { STATE.ui.sel = []; STATE.ui.selFiles = []; };
+  const togSel = i => { const p = STATE.ui.sel.indexOf(i); p >= 0 ? STATE.ui.sel.splice(p, 1) : STATE.ui.sel.push(i); renderList(); };
+  const togFileSel = k => { const p = STATE.ui.selFiles.indexOf(k); p >= 0 ? STATE.ui.selFiles.splice(p, 1) : STATE.ui.selFiles.push(k); STATE.ui.tb === 'pages' ? rnPgLst(slugify($('pgNam')?.value) || 'draft') : rnGhLst(); };
+
+  const syncHeader = () => {
+    if ($('st')) $('st').replaceChildren(...TABS.map(([v, t]) => el('option', { value: v, textContent: t, selected: v === STATE.ui.tb })));
+    const f = STATE.ui.mode === 1;
+    if ($('bFBack')) $('bFBack').hidden = !f;
+    ['bSync', 'bClrCache', 'bDelFlt', 'st'].forEach(id => { if ($(id)) $(id).hidden = f; });
+    if ($('sv')) $('sv').hidden = !f || STATE.ui.tb === 'ai';
+    if ($('dp')) $('dp').hidden = !f || STATE.ui.idx < 0;
+    if ($('bFDir')) $('bFDir').hidden = !f || !['pages', 'github'].includes(STATE.ui.tb);
+    if ($('bImpCfg')) $('bImpCfg').hidden = STATE.ui.tb !== 'profil';
+    if ($('bPushCfg')) $('bPushCfg').hidden = STATE.ui.tb !== 'profil';
+    if ($('opn')) $('opn').hidden = !f || STATE.ui.idx < 0 || !['pages', 'github', 'scripts', 'spreadsheets'].includes(STATE.ui.tb);
+    if ($('dl')) $('dl').hidden = !f || (STATE.ui.idx < 0 && !STATE.ui.selFiles.length);
+    if ($('srt')) $('srt').textContent = STATE.ui.sDir ? 'v' : '^';
+    if (!f && $('aiBar') && !$('aiBar').hidden && STATE.ui.tb !== 'ai' && !STATE.ui.aiLock) { STATE.ui.aiOpen = STATE.ui.aiCfgOpen = STATE.ui.aiSysOpen = false; syncAiUi(); }
+    restyleAll();
+  };
+  const renderList = () => {
+    STATE.ui.mode = 0; if ($('frm')) $('frm').hidden = true;
+    const box = $('lst'); if (!box) return; box.hidden = false; box.classList.toggle('g', !!STATE.ui.grid);
+    const rows = getRows(), nodes = rows.slice(0, STATE.ui.lim).map(({ it, i }) => el('div', { act: 'op', dataset: { i: String(i) }, className: STATE.ui.sel.includes(i) ? 'u' : '', textContent: STATE.ui.tb === 'profil' ? `${it.n || it.id}${it.id === STATE.db.cur ? ' ★' : ''}` : STATE.ui.tb === 'workers' ? it.id : STATE.ui.tb === 'github' ? it.full_name : STATE.ui.tb === 'ai' ? (it.title || 'Obrolan') : (it.name || it.id) }));
+    if (rows.length > STATE.ui.lim) nodes.push(el('button', { type: 'button', act: 'more', textContent: '…' }));
+    if (!nodes.length) nodes.push(el('div', { className: 'sub', textContent: '-' }));
+    box.replaceChildren(...nodes); syncHeader();
+  };
+  const trigFile = (m = false, d = false, a = '') => { const i = $('impF'); if (!i) return; i.value = ''; i.multiple = !!m; i.webkitdirectory = !!d; i.accept = a; i.click(); };
+  const togSubEd = (isPg, show) => {
+    (isPg ? ['pgFName', 'pgHtml', 'pgPatch', 'pgFileAct'] : ['ghFName', 'ghCode', 'ghPatch', 'ghFileAct']).forEach(id => { if ($(id)) $(id).hidden = !show; });
+    (isPg ? ['pgNam', 'pgBr', 'pgWk', 'pgD1', 'pgOld', 'pgFileLst'] : ['ghNam', 'ghBr', 'ghPriv', 'ghGhp', 'ghOld', 'ghFileLst']).forEach(id => { if ($(id)) $(id).hidden = !!show; });
+    if (show) { ['dp', 'bFDir', 'bImpCfg', 'bPushCfg', 'opn', 'dl'].forEach(id => { if ($(id)) $(id).hidden = true; }); if ($('sv')) $('sv').hidden = false; } else syncHeader();
+    STATE.ui.fEdit = show ? 1 : 0; restyleAll();
+  };
+  const rnFileLst = (id, keys, sel) => { const b = $(id); if (!b) return; const q = ($('q')?.value || '').trim().toLowerCase(), f = q ? keys.filter(k => k.toLowerCase().includes(q)) : keys, ord = STATE.ui.sDir ? f.reverse() : f, nodes = ord.slice(0, STATE.ui.fLim).map(k => el('div', { act: 'opFile', dataset: { f: k }, className: (STATE.ui.fKey === k || sel.includes(k)) ? 'u' : '', textContent: k })); if (ord.length > STATE.ui.fLim) nodes.push(el('button', { type: 'button', act: 'moreFile', textContent: '…' })); b.classList.toggle('g', !!STATE.ui.grid); b.replaceChildren(...nodes); syncHeader(); };
+  const rnPgLst = n => rnFileLst('pgFileLst', Object.keys(vfsOf(n)), STATE.ui.selFiles);
+  const rnGhLst = () => rnFileLst('ghFileLst', Object.keys(STATE.ui.ghSha || {}), STATE.ui.selFiles);
+  const opPgFile = async k => { const n = slugify($('pgNam')?.value) || 'draft', box = vfsOf(n); STATE.ui.fKey = k; togSubEd(true, true); if ($('pgFName')) $('pgFName').value = k || ''; if (k && box[k] === null) { const p = STATE.data.pages.find(x => x.name === n); if (p) box[k] = await fetchLiveFile(p, k); } const raw = k ? (box[k] || '') : ''; if ($('pgHtml')) $('pgHtml').value = typeof raw === 'string' && raw.startsWith(B64_PFX) ? '[BINARY FILE]' : raw; if ($('pgPatch')) $('pgPatch').value = ''; rnPgLst(n); };
+  const opGhFile = async k => { const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null, br = $('ghBr')?.value.trim() || it?.default_branch || 'main'; STATE.ui.fKey = k; STATE.ui.ghFSha = k ? (STATE.ui.ghSha[k] || '') : ''; togSubEd(false, true); if ($('ghFName')) $('ghFName').value = k || 'index.html'; if ($('ghCode')) $('ghCode').value = ''; if ($('ghPatch')) $('ghPatch').value = ''; if (k && it && $('ghCode')) { const j = await GH.get(it.full_name, k, br).catch(() => null); if (j?.content) { STATE.ui.ghFSha = j.sha || STATE.ui.ghFSha; $('ghCode').value = b64ToText(j.content); } } rnGhLst(); };
+
+  const SCHEMAS = {
+    profil: {
+      fields: it => [{ id: 'pNam', ph: 'Nama Profil', v: it?.n || '' }, { id: 'pAcc', ph: 'CF Account ID', v: it?.accId || '' }, { id: 'pTok', ph: 'CF API Token', v: it?.token || '' }, { id: 'pPrx', ph: 'CF Proxy URL', v: it?.proxy || '' }, { id: 'pGTok', ph: 'Google OAuth Token', v: it?.gTok || '' }, { id: 'pGhTok', ph: 'GitHub Token', v: it?.ghTok || '' }, { id: 'pGem', ph: 'AI Keys (Google/Groq/OR/NIM/HF/dll, pisah koma)', v: it?.gemKey || '' }, { id: 'bPCfTok', t: 'btn', ph: 'CF TOK', act: 'profCfTok' }, { id: 'bPWork', t: 'btn', ph: 'WORKER', act: 'profWorker' }, { id: 'bPOauth', t: 'btn', ph: 'OAUTH', act: 'profOauth' }, { id: 'bPGhTok', t: 'btn', ph: 'GH TOK', act: 'profGhTok' }],
+      save: async v => { const i = STATE.ui.idx, nm = uniqueProf(v.pNam, i), cur = i >= 0 ? STATE.db.profs[i] : { ...defProf(nm), id: uid('p') }; Object.assign(cur, { n: nm, accId: v.pAcc, token: v.pTok, proxy: v.pPrx, gTok: v.pGTok, ghTok: v.pGhTok, gemKey: splitKeys(v.pGem).join(','), v: (cur.v || 0) + 1 }); if (i < 0) STATE.db.profs.push(cur); STATE.db.cur = cur.id; DYN.bad.clear(); DYN.models = []; syncProvSel(); syncModelSel(); await syncPush(cur); syncModels().catch(() => {}); if (hasCf(cur) || hasGs(cur) || hasGh(cur)) await loadAll().catch(() => {}); return 'OK'; },
+      del: async (i, ref = true) => { if (i < 0 || !STATE.db.profs[i]) return; const rm = STATE.db.profs.splice(i, 1)[0]; if (STATE.db.cur === rm.id) STATE.db.cur = STATE.db.profs[0]?.id || 'p1'; DYN.bad.clear(); syncProvSel(); await syncPush(); if (ref) { syncHeader(); renderList(); } }
+    },
+    pages: {
+      fields: it => { const b = it ? getBind('pg', it.name) : {}; return [{ id: 'pgNam', ph: 'Slug Pages', v: it?.name || '', req: true }, { id: 'pgBr', ph: 'Branch', v: it?.production_branch || b.br || 'main' }, { id: 'pgWk', t: 'sel', v: b.wk || '', opts: [['', '-'], ...STATE.data.workers.map(w => [w.id, w.id])] }, { id: 'pgD1', t: 'sel', v: b.d1 || '', opts: [['', '-'], ...STATE.data.d1.map(d => [d.uuid, d.name])] }, { id: 'pgOld', t: 'tog', ph: 'OLD', v: STATE.ui.old ? '1' : '0', act: 'togOld' }, { id: 'pgFName', ph: 'Path File (mis. index.html)', v: '', hid: true }, { id: 'pgHtml', t: 'ta', ph: 'Konten File...', v: '', hid: true }, { id: 'pgPatch', t: 'ta', ph: '<<<<<<< SEARCH\n...\n=======\n...\n>>>>>>> REPLACE', v: '', hid: true }]; },
+      save: async v => { const it = STATE.ui.idx >= 0 ? STATE.data.pages[STATE.ui.idx] : null, src = STATE.ui.dupSrc || it, n = slugify(v.pgNam); if (!n) throw new Error('SLUG INVALID'); const br = v.pgBr || 'main'; if (src && src.name !== n) Object.entries(vfsOf(src.name)).forEach(([k, val]) => !(k in vfsOf(n)) && (vfsOf(n)[k] = val)); const proj = STATE.data.pages.find(x => x.name === n) || await CF.pgAdd(n, br); await CF.pgBind(n, { wk: v.pgWk, d1: v.pgD1, br }).catch(() => {}); setBind('pg', n, { wk: v.pgWk, d1: v.pgD1, br }); if (v.pgWk) setBind('wk', v.pgWk, { pg: n }); if (v.pgD1) setBind('d1', v.pgD1, { pg: n }); const fp = cleanPath(v.pgFName); if (STATE.ui.fEdit && fp) { await archivePg(n, fp); await commitVfs(n, fp, v.pgHtml || '', STATE.ui.fKey); } await deployPgIfAny(n, proj, br, src); await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.pages[i]; if (!it) return; delete STATE.db.vfs[vfsKey(it.name)]; STATE.db.del.push({ k: vfsKey(it.name), ts: Date.now() }); delBind('pg', it.name, 'pg'); await CF.pgDel(it.name); await syncPush(); if (ref) await loadAll(); }
+    },
+    workers: {
+      fields: it => { const b = it ? getBind('wk', it.id) : {}; return [{ id: 'wkNam', ph: 'Nama Worker', v: it?.id || '', req: true }, { id: 'wkPg', t: 'sel', v: b.pg || '', opts: [['', '-'], ...STATE.data.pages.map(p => [p.name, p.name])] }, { id: 'wkD1', t: 'sel', v: b.d1 || '', opts: [['', '-'], ...STATE.data.d1.map(d => [d.uuid, d.name])] }, { id: 'wkCode', t: 'ta', ph: 'export default { async fetch(r) { ... } }', v: '' }]; },
+      save: async v => { const n = slugify(v.wkNam); if (!n) throw new Error('NAMA WORKER INVALID'); await CF.wkPut(n, v.wkCode, v.wkD1 || '', v.wkPg || ''); setBind('wk', n, { pg: v.wkPg, d1: v.wkD1 }); if (v.wkPg) { await CF.pgBind(v.wkPg, { wk: n }).catch(() => {}); setBind('pg', v.wkPg, { wk: n }); } if (v.wkD1) setBind('d1', v.wkD1, { wk: n }); await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.workers[i]; if (!it) return; delBind('wk', it.id, 'wk'); await CF.wkDel(it.id); if (ref) await loadAll(); }
+    },
+    d1: {
+      fields: it => [{ id: 'd1Nam', ph: 'Nama Database D1', v: it?.name || '', req: true }, { id: 'd1Sql', t: 'ta', ph: 'SQL Query...', v: '' }],
+      save: async v => { const it = STATE.ui.idx >= 0 ? STATE.data.d1[STATE.ui.idx] : null, src = STATE.ui.dupSrc, id = (it && it.name === v.d1Nam ? it.uuid : '') || (await CF.d1Add(v.d1Nam))?.uuid; if (src?.uuid && id && src.uuid !== id) { const dump = await CF.d1Sql(src.uuid, "SELECT sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';").catch(() => []); for (const s of (dump?.[0]?.results || []).map(r => r.sql).filter(Boolean)) await CF.d1Sql(id, `${s};`).catch(() => {}); } if (v.d1Sql && id) { const r = await CF.d1Sql(id, v.d1Sql); const rows = (Array.isArray(r) ? r : []).flatMap(x => x?.results || []); say(JSON.stringify(rows.length ? rows : 'OK')); } await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.d1[i]; if (!it) return; delBind('d1', it.uuid, 'd1'); await CF.d1Del(it.uuid); await syncPush(); if (ref) await loadAll(); }
+    },
+    github: {
+      fields: it => [{ id: 'ghNam', ph: 'Nama Repo', v: it?.name || '', req: true }, { id: 'ghBr', ph: 'Branch', v: it?.default_branch || 'main' }, { id: 'ghPriv', t: 'tog', ph: 'PRIVATE', v: it?.private ? '1' : '0' }, { id: 'ghGhp', t: 'tog', ph: 'GH PAGES', v: it?.has_pages ? '1' : '0' }, { id: 'ghOld', t: 'tog', ph: 'OLD', v: STATE.ui.old ? '1' : '0', act: 'togOld' }, { id: 'ghFName', ph: 'Path File', v: 'index.html', hid: true }, { id: 'ghCode', t: 'ta', ph: 'Konten File...', v: '', hid: true }, { id: 'ghPatch', t: 'ta', ph: '<<<<<<< SEARCH\n...\n=======\n...\n>>>>>>> REPLACE', v: '', hid: true }],
+      save: async v => { const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null, src = STATE.ui.dupSrc, slug = slugify(v.ghNam, true); if (!slug) throw new Error('NAMA REPO INVALID'); const repo = (it && it.name === slug) ? it : await GH.add(slug, v.ghPriv), br = v.ghBr || repo.default_branch || 'main', fp = cleanPath(v.ghFName); if (src?.full_name && src.full_name !== repo.full_name) { const sb = src.default_branch || 'main'; for (const f of await GH.tree(src.full_name, sb)) { const j = await GH.get(src.full_name, f.path, sb).catch(() => null); if (typeof j?.content === 'string') { const ex = await GH.get(repo.full_name, f.path, br).catch(() => null); await GH.put(repo.full_name, f.path, String(j.content).replace(/\s+/g, ''), br, ex?.sha || '', true).catch(() => {}); } } } if (STATE.ui.fEdit && fp) { const cur = await GH.get(repo.full_name, fp, br).catch(() => null), res = await putGhSafe(repo.full_name, fp, v.ghCode || '', br, cur, STATE.ui.ghFSha !== 'local' ? STATE.ui.ghFSha : ''); STATE.ui.ghSha[fp] = res?.content?.sha || 'local'; } if (v.ghGhp || !!v.ghGhp !== !!repo.has_pages) await GH.pages(repo.full_name, !!v.ghGhp, br).catch(() => {}); await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.repos[i]; if (!it) return; delBind('gh', it.full_name); await GH.del(it.full_name); if (ref) await loadAll(); }
+    },
+    scripts: {
+      fields: it => { const b = it ? getBind('gs', it.id) : {}, curSs = (it?.parents || [])[0] || b.ss || ''; return [{ id: 'gsNam', ph: 'Nama Apps Script', v: it?.name || '', req: true }, { id: 'gsSs', t: 'sel', v: curSs, opts: [['', '-'], ...STATE.data.spreadsheets.map(s => [s.id, s.name])] }, { id: 'gsCode', t: 'ta', ph: 'function doGet(e) { ... }', v: '' }]; },
+      save: async v => { const it = STATE.ui.idx >= 0 ? STATE.data.scripts[STATE.ui.idx] : null, prevSs = (it?.parents || [])[0] || (it ? getBind('gs', it.id).ss : '') || '', id = it ? it.id : (await gApi(URLS.SCR, { method: 'POST', body: JSON.stringify({ title: v.gsNam, ...(v.gsSs ? { parentId: v.gsSs } : {}) }) })).scriptId; if (it && v.gsNam !== it.name) await GS.patch(id, { name: v.gsNam }).catch(() => {}); if (it && v.gsSs !== prevSs) await linkDrv(id, v.gsSs, prevSs); setBind('gs', id, { ss: v.gsSs }); if (v.gsSs) setBind('ss', v.gsSs, { gs: id }); await GS.gsPut(id, v.gsCode); await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.scripts[i]; if (!it) return; await GS.patch(it.id, { trashed: true }); delBind('gs', it.id, 'gs'); if (ref) await loadAll(); }
+    },
+    spreadsheets: {
+      fields: it => { const b = it ? getBind('ss', it.id) : {}, linked = it ? STATE.data.scripts.find(sc => (sc.parents || []).includes(it.id) || getBind('gs', sc.id).ss === it.id)?.id : ''; return [{ id: 'ssNam', ph: 'Nama Spreadsheet', v: it?.name || '', req: true }, { id: 'ssGs', t: 'sel', v: b.gs || linked || '', opts: [['', '-'], ...STATE.data.scripts.map(sc => [sc.id, sc.name])] }]; },
+      save: async v => { const it = STATE.ui.idx >= 0 ? STATE.data.spreadsheets[STATE.ui.idx] : null, id = it ? (v.ssNam !== it.name && await GS.patch(it.id, { name: v.ssNam }), it.id) : (await gApi(URLS.SHT, { method: 'POST', body: JSON.stringify({ properties: { title: v.ssNam } }) })).spreadsheetId; setBind('ss', id, { gs: v.ssGs }); if (v.ssGs) { const sc = STATE.data.scripts.find(x => x.id === v.ssGs), oldP = (sc?.parents || [])[0] || getBind('gs', v.ssGs).ss || ''; if (oldP !== id) await linkDrv(v.ssGs, id, oldP); setBind('gs', v.ssGs, { ss: id }); } await syncPush(); await loadAll(); return 'OK'; },
+      del: async (i, ref = true) => { const it = STATE.data.spreadsheets[i]; if (!it) return; await GS.patch(it.id, { trashed: true }); delBind('ss', it.id, 'ss'); if (ref) await loadAll(); }
+    },
+    ai: { fields: () => [], del: async (i, ref = true) => { const rm = STATE.db.chats.splice(i, 1)[0]; if (rm && STATE.db.curChat === rm.id) STATE.db.curChat = STATE.db.chats[0]?.id || ''; await syncPush(); if (ref) { syncHeader(); renderList(); } } }
+  };
+
+  const openForm = async idx => {
+    STATE.ui.mode = 1; STATE.ui.idx = idx; STATE.ui.fLim = CFG.BATCH; STATE.ui.fKey = ''; STATE.ui.selFiles = []; STATE.ui.ghSha = {}; STATE.ui.ghFSha = '';
+    const tb = STATE.ui.tb, it = idx >= 0 ? listOf(tb)[idx] : null, frm = $('frm'); if (!frm) return;
+    if ($('lst')) $('lst').hidden = true; frm.hidden = false;
+    if (tb !== 'ai' && !STATE.ui.aiLock) { STATE.ui.aiOpen = STATE.ui.aiCfgOpen = STATE.ui.aiSysOpen = false; syncAiUi(); }
+    syncHeader();
+    if (tb === 'ai') { const c = it || ensureChat(); if (it) STATE.db.curChat = it.id; STATE.ui.aiOpen = true; syncAiUi(); frm.replaceChildren(el('div', { id: 'aiThread', textContent: (c?.turns || []).length ? c.turns.map(t => `${t.role === 'user' ? 'ASK' : `ANS [${t.mode || 'AI'}]`}${t.att ? ` (${t.att})` : ''}:\n${t.text || ''}${t.sources?.length ? `\n${t.sources.map(s => `- ${s.title}: ${s.uri}`).join('\n')}` : ''}`).join('\n\n') : '-' })); return; }
+    const nodes = (SCHEMAS[tb]?.fields?.(it) || []).map(fd => fd.t === 'ta' ? el('textarea', { id: fd.id, placeholder: fd.ph, value: fd.v || '', hidden: !!fd.hid }) : fd.t === 'btn' ? el('button', { id: fd.id, type: 'button', textContent: fd.ph, act: fd.act, hidden: !!fd.hid }) : fd.t === 'sel' ? el('select', { id: fd.id, hidden: !!fd.hid }, (fd.opts || []).map(([ov, ot]) => el('option', { value: ov, textContent: ot, selected: ov === fd.v }))) : fd.t === 'tog' ? el('button', { id: fd.id, type: 'button', textContent: fd.ph, className: fd.v === '1' ? 'u' : '', hidden: !!fd.hid, dataset: { val: fd.v === '1' ? '1' : '0' }, ...(fd.act ? { act: fd.act } : { onclick: e => { const b = e.currentTarget, nv = b.dataset.val === '1' ? '0' : '1'; b.dataset.val = nv; b.classList.toggle('u', nv === '1'); } }) }) : el('input', { id: fd.id, type: fd.type || 'text', placeholder: fd.ph, value: fd.v || '', hidden: !!fd.hid }));
+    if (tb === 'pages' || tb === 'github') {
+      const isPg = tb === 'pages', oi = nodes.findIndex(n => n.id === (isPg ? 'pgOld' : 'ghOld')), fl = el('div', { id: isPg ? 'pgFileLst' : 'ghFileLst', className: STATE.ui.grid ? 'g' : '' });
+      oi >= 0 ? nodes.splice(oi + 1, 0, fl) : nodes.push(fl);
+      nodes.push(el('div', { id: isPg ? 'pgFileAct' : 'ghFileAct', hidden: true }, [['<', 'fBack'], ['✓', 'fSave', 'u'], ['⇄', 'fPatch'], ['📋', 'fPaste'], ['↗', 'fOpen'], ['×', 'fDel', '', isPg ? 'bFDl' : 'bGDl'], ['IMP', 'impForm'], ['EXP', 'expForm']].map(([t, act, cls = '', id = '']) => el('button', { ...(id ? { id } : {}), type: 'button', textContent: t, className: cls, act }))));
+    }
+    frm.replaceChildren(...nodes); STATE.ui.fEdit = 0; restyleAll();
+    const reqId = ++STATE.ui.req;
+    if (tb === 'pages' && it) { await syncCloudFiles(it); if (STATE.ui.req === reqId) rnPgLst(it.name); }
+    else if (tb === 'workers' && it) { const c = await CF.wkGet(it.id).catch(() => ''); if (STATE.ui.req === reqId && $('wkCode') && !$('wkCode').value) $('wkCode').value = c; }
+    else if (tb === 'scripts' && it) { const c = await GS.gsGet(it.id).catch(() => ''); if (STATE.ui.req === reqId && $('gsCode') && !$('gsCode').value) $('gsCode').value = c; }
+    else if (tb === 'github' && it) { const tr = await GH.tree(it.full_name, it.default_branch || 'main').catch(() => []); if (STATE.ui.req === reqId) { tr.forEach(x => STATE.ui.ghSha[x.path] = x.sha); rnGhLst(); } }
+  };
+
+  const ACTS = {
+    aiTog: () => { if (STATE.ui.aiLock && STATE.ui.aiOpen) { STATE.ui.aiAc?.abort(new DOMException('STOP', 'AbortError')); return; } STATE.ui.aiOpen = !STATE.ui.aiOpen; if (!STATE.ui.aiOpen) STATE.ui.aiCfgOpen = STATE.ui.aiSysOpen = false; syncAiUi(); if (STATE.ui.aiOpen) { if (!DYN.models.length) syncModels().catch(() => {}); $('aiQ')?.focus(); } },
+    aiWeb: () => { STATE.ui.aiWeb = !STATE.ui.aiWeb; syncAiUi(); },
+    reload: () => PIPE('...', async () => { await loadAll(); syncHeader(); renderList(); say('OK'); }, 'reload'),
+    sync: () => PIPE('...', async () => { const a = await syncPull(P(), true), b = await syncPush(); await loadAll(); syncHeader(); renderList(); say(`${a}->${b}`); }, 'sync'),
+    aiSys: () => { STATE.ui.aiOpen = STATE.ui.aiCfgOpen = true; STATE.ui.aiSysOpen = !STATE.ui.aiSysOpen; syncAiUi(); if (STATE.ui.aiSysOpen) $('aiSysTxt')?.focus(); },
+    aiSysSv: () => { const t = $('aiSysTxt')?.value.trim() || ''; STATE.db.aiSys = t; if (curChat()) curChat().sys = t; STATE.ui.aiSysOpen = false; syncAiUi(); syncPush(); say('OK'); },
+    aiCfg: () => { STATE.ui.aiOpen = true; STATE.ui.aiCfgOpen = !STATE.ui.aiCfgOpen; if (!STATE.ui.aiCfgOpen) STATE.ui.aiSysOpen = false; syncAiUi(); },
+    aiTest: async () => {
+      if (STATE.ui.aiLock) { STATE.ui.aiAc?.abort(new DOMException('STOP', 'AbortError')); return; }
+      const mc = MODES.find(x => x.id === STATE.ui.aiMode) || MODES[0], ac = new AbortController();
+      STATE.ui.aiAc = ac;
+      setAiBusy(true);
+      say('TES...');
+      try {
+        const out = await callAnyAi(allAiEntries(), mc, 'Reply ONLY with: OK', [{ role: 'user', content: 'ping' }], null, ac.signal);
+        say(`${out.usedMode || mc.lbl}|${out.model}`);
+      } catch (e) { say(ac.signal.aborted || e?.name === 'AbortError' ? 'STOP' : e?.name === 'TimeoutError' ? 'TIMEOUT' : (e?.message || String(e))); }
+      finally { STATE.ui.aiAc = null; setAiBusy(false); }
+    },
+    aiFile: () => { STATE.ui.aiPick = true; trigFile(false, false, '*/*'); },
+    aiNew: () => { STATE.ui.aiDraft = newChat(); STATE.db.curChat = ''; STATE.ui.tb = 'ai'; if ($('st')) $('st').value = 'ai'; STATE.ui.aiOpen = true; setAiAtt(null); syncHeader(); syncAiUi(); openForm(-1); $('aiQ')?.focus(); },
+    ai: async () => {
+      if (STATE.ui.aiLock) { STATE.ui.aiAc?.abort(new DOMException('STOP', 'AbortError')); return; }
+      const pr = $('aiQ').value.trim() || (STATE.ui.aiAtt ? `Proses ${STATE.ui.aiAtt.name}` : '');
+      if (!pr) return;
+      const att = STATE.ui.aiAtt, ac = new AbortController();
+      STATE.ui.aiAc = ac;
+      setAiBusy(true);
+      $('aiQ').value = '';
+      setAiAtt(null);
+      say('...');
+      try { say(await sendAi(pr, att, ac.signal)); }
+      catch (e) { say(ac.signal.aborted || e?.name === 'AbortError' ? 'STOP' : e?.name === 'TimeoutError' ? 'TIMEOUT' : (e?.message || String(e))); }
+      finally { STATE.ui.aiAc = null; setAiBusy(false); }
+    },
+    add: () => STATE.ui.tb === 'ai' ? ACTS.aiNew() : (STATE.ui.mode === 1 && STATE.ui.tb === 'pages') ? opPgFile('') : (STATE.ui.mode === 1 && STATE.ui.tb === 'github' && (STATE.ui.idx >= 0 || STATE.ui.dupSrc)) ? opGhFile('') : (clrSel(), STATE.ui.dupSrc = null, openForm(-1)),
+    op: e => { if (STATE.ui.holdHit) return (STATE.ui.holdHit = false); const i = +e.dataset.i; STATE.ui.sel.length ? togSel(i) : openForm(i); },
+    opFile: e => { if (STATE.ui.holdHit) return (STATE.ui.holdHit = false); const k = e.dataset.f; STATE.ui.selFiles.length ? togFileSel(k) : (STATE.ui.tb === 'pages' ? opPgFile(k) : opGhFile(k)); },
+    more: () => { STATE.ui.lim += CFG.BATCH; renderList(); },
+    moreFile: () => { STATE.ui.fLim += CFG.BATCH; STATE.ui.tb === 'pages' ? rnPgLst(slugify($('pgNam')?.value) || 'draft') : rnGhLst(); },
+    theme: () => { STATE.db.theme = curTheme() === 'dark' ? 'light' : 'dark'; applyTheme(); syncPush(); },
+    grid: e => { STATE.ui.grid ^= 1; ['lst', 'pgFileLst', 'ghFileLst'].forEach(id => $(id)?.classList.toggle('g', !!STATE.ui.grid)); e.classList.toggle('u', !!STATE.ui.grid); restyleAll(); },
+    sort: () => { STATE.ui.sDir ^= 1; if (STATE.ui.mode === 0) return renderList(); if (STATE.ui.tb === 'pages') return rnPgLst(slugify($('pgNam')?.value) || 'draft'); if (STATE.ui.tb === 'github') return rnGhLst(); },
+    back: () => { STATE.ui.req++; STATE.ui.dupSrc = null; clrSel(); if (STATE.ui.tb === 'ai') { STATE.ui.aiDraft = null; if (!STATE.ui.aiLock) { STATE.ui.aiOpen = STATE.ui.aiCfgOpen = STATE.ui.aiSysOpen = false; syncAiUi(); } } syncHeader(); renderList(); },
+    togOld: () => { STATE.ui.old = !STATE.ui.old; ['pgOld', 'ghOld'].forEach(id => { const b = $(id); if (b) { b.dataset.val = STATE.ui.old ? '1' : '0'; b.classList.toggle('u', STATE.ui.old); } }); restyleAll(); },
+    fBack: () => { STATE.ui.fKey = ''; STATE.ui.ghFSha = ''; rstCfm(); togSubEd(STATE.ui.tb === 'pages', false); },
+    fPaste: async () => { const pe = $(STATE.ui.tb === 'pages' ? 'pgPatch' : 'ghPatch'); if (!pe) return; try { const t = await navigator.clipboard.readText(); if (t) { pe.value = t; pe.focus(); say('OK'); } } catch { pe.focus(); } },
+    fPatch: () => { const isPg = STATE.ui.tb === 'pages', ce = $(isPg ? 'pgHtml' : 'ghCode'), pe = $(isPg ? 'pgPatch' : 'ghPatch'); if (!ce || !pe?.value.trim()) return pe?.focus(); try { const r = applyPatch(ce.value, pe.value.trim()); ce.value = r.text; pe.value = ''; say(`PATCH:${r.hits}`); } catch (e) { say(e.message); } },
+    fSave: () => PIPE('...', async () => {
+      if (STATE.ui.tb === 'pages') { const n = slugify($('pgNam')?.value) || 'draft', fp = cleanPath($('pgFName')?.value); if (!fp) throw new Error('PATH WAJIB'); if ($('pgPatch')?.value.trim()) { $('pgHtml').value = applyPatch($('pgHtml')?.value || '', $('pgPatch').value.trim()).text; $('pgPatch').value = ''; } await archivePg(n, fp); await commitVfs(n, fp, $('pgHtml')?.value || '', STATE.ui.fKey); await syncPush(); STATE.ui.fKey = ''; togSubEd(true, false); rnPgLst(n); return say('OK'); }
+      const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null; if (!it) throw new Error('REPO KOSONG');
+      const br = $('ghBr')?.value.trim() || it.default_branch || 'main', fp = cleanPath($('ghFName')?.value); if (!fp) throw new Error('PATH WAJIB');
+      if ($('ghPatch')?.value.trim()) { $('ghCode').value = applyPatch($('ghCode')?.value || '', $('ghPatch').value.trim()).text; $('ghPatch').value = ''; }
+      const prev = STATE.ui.fKey;
+      const cur = await GH.get(it.full_name, fp, br).catch(() => null), res = await putGhSafe(it.full_name, fp, $('ghCode')?.value || '', br, cur, prev === fp && STATE.ui.ghFSha !== 'local' ? STATE.ui.ghFSha : '');
+      if (prev && prev !== fp) { const old = await GH.get(it.full_name, prev, br).catch(() => null), oSha = old?.sha || (STATE.ui.ghFSha !== 'local' ? STATE.ui.ghFSha : ''); if (oSha) await GH.rm(it.full_name, prev, br, oSha).catch(() => {}); delete STATE.ui.ghSha[prev]; }
+      STATE.ui.fKey = ''; STATE.ui.ghFSha = ''; STATE.ui.ghSha[fp] = res?.content?.sha || 'local'; togSubEd(false, false); rnGhLst(); say('OK');
+    }, `fSave:${STATE.ui.tb}`),
+    fDel: () => {
+      const k = STATE.ui.fKey, b = $(STATE.ui.tb === 'pages' ? 'bFDl' : 'bGDl'); if (!k) return;
+      if (!STATE.ui.cfmFile) return (armCfm('cfmFile'), b && (b.textContent = '?', b.classList.add('u')));
+      rstCfm();
+      return PIPE('...', async () => {
+        if (STATE.ui.tb === 'pages') { const n = slugify($('pgNam')?.value) || 'draft'; delete vfsOf(n)[k]; STATE.db.del.push({ k: `${vfsKey(n)}/${k}`, ts: Date.now() }); await syncPush(); togSubEd(true, false); rnPgLst(n); return say('OK'); }
+        const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null; if (!it) throw new Error('REPO KOSONG');
+        const br = $('ghBr')?.value.trim() || it.default_branch || 'main', cur = await GH.get(it.full_name, k, br).catch(() => null), sha = cur?.sha || (STATE.ui.ghFSha !== 'local' ? STATE.ui.ghFSha : '');
+        if (!sha) throw new Error('SHA KOSONG'); await GH.rm(it.full_name, k, br, sha); delete STATE.ui.ghSha[k]; togSubEd(false, false); rnGhLst(); say('OK');
+      }, `fDel:${k}`);
+    },
+    fOpen: () => { const it = STATE.ui.idx >= 0 ? listOf()[STATE.ui.idx] : null; if (!it) return; const isPg = STATE.ui.tb === 'pages', fn = cleanPath($(isPg ? 'pgFName' : 'ghFName')?.value || STATE.ui.fKey), enc = fn ? encPath(fn) : '', ghp = $('ghGhp') ? $('ghGhp').dataset.val === '1' : !!it.has_pages, br = $('ghBr')?.value.trim() || it.default_branch || 'main', base = isPg ? pgBaseUrl(it) : (ghp ? GH.pagesUrl(it).replace(/\/$/, '') : `${it.html_url}/blob/${encPath(br)}`); openExt(enc ? `${base}/${enc}` : base); },
+    expForm: () => { const isPg = STATE.ui.tb === 'pages', fn = cleanPath($(isPg ? 'pgFName' : 'ghFName')?.value) || 'index.html'; dl(fn.split('/').pop() || 'index.html', $(isPg ? 'pgHtml' : 'ghCode')?.value || '', 'text/plain'); say('OK'); },
+    dirF: () => trigFile(true, true, ''),
+    impForm: () => trigFile(['pages', 'github'].includes(STATE.ui.tb), false, ''),
+    profCfTok: () => cp('Account: Workers Scripts:Edit, Cloudflare Pages:Edit, D1:Edit, Account Settings:Read').then(() => (openExt('https://dash.cloudflare.com/profile/api-tokens'), say('COPIED'))),
+    profGhTok: () => openExt('https://github.com/settings/tokens/new?description=cloudai&scopes=repo,delete_repo,workflow'),
+    profWorker: () => cp(PROXY_WK).then(() => say('COPIED')),
+    profOauth: () => cp(SCOPES).then(() => (openExt(`https://developers.google.com/oauthplayground/#step1&scopes=${encodeURIComponent(SCOPES)}`), say('COPIED'))),
+    impCfg: () => trigFile(false, false, '.json,application/json'),
+    pushCfg: () => { if (!STATE.db.profs.length) return; const list = STATE.ui.mode === 1 ? [STATE.ui.idx >= 0 ? STATE.db.profs[STATE.ui.idx] : P()] : STATE.ui.sel.length ? STATE.ui.sel.map(i => STATE.db.profs[i]).filter(Boolean) : STATE.db.profs; dl('cfg.json', JSON.stringify({ cur: STATE.db.cur, profs: list }, null, 2), 'application/json'); say(`CFG:${list.length}`); },
+    openF: () => { const it = STATE.ui.idx >= 0 ? listOf()[STATE.ui.idx] : null; if (!it) return; const ghp = $('ghGhp') ? $('ghGhp').dataset.val === '1' : !!it.has_pages; openExt({ pages: pgBaseUrl(it), github: ghp ? GH.pagesUrl(it) : it.html_url, scripts: `https://script.google.com/d/${encodeURIComponent(it.id)}/edit`, spreadsheets: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(it.id)}/edit` }[STATE.ui.tb]); },
+    svF: () => {
+      if (STATE.ui.fEdit && ['pages', 'github'].includes(STATE.ui.tb)) return ACTS.fSave();
+      const sc = SCHEMAS[STATE.ui.tb], it = STATE.ui.idx >= 0 ? listOf()[STATE.ui.idx] : null, vals = {};
+      try {
+        for (const fd of (sc.fields?.(it) || [])) { const n = $(fd.id); if (!n || fd.t === 'btn') continue; if (fd.t === 'tog') vals[fd.id] = n.dataset.val === '1'; else if (fd.t === 'sel') vals[fd.id] = n.value; else { const x = fd.t === 'ta' ? n.value : n.value.trim(); if (fd.req && !x) { n.focus(); throw new Error(`${fd.ph || fd.id} WAJIB`); } vals[fd.id] = x; } }
+      } catch (e) { return say(e.message); }
+      return PIPE('...', async () => { await sc.save(vals); STATE.ui.dupSrc = null; if (STATE.ui.mode === 1) { syncHeader(); renderList(); } else if (STATE.ui.mode === 0) renderList(); say('OK'); }, `sv:${STATE.ui.tb}:${STATE.ui.idx}`);
+    },
+    dupF: () => PIPE('...', async () => {
+      const src = STATE.ui.idx >= 0 ? listOf()[STATE.ui.idx] : null; if (!src) return;
+      STATE.ui.req++; STATE.ui.dupSrc = src; STATE.ui.fKey = ''; STATE.ui.ghFSha = '';
+      if (STATE.ui.tb === 'ai') { const c = { ...clone(src), id: uid('c'), title: `${src.title || 'Obrolan'}-copy` }; STATE.db.chats.unshift(c); STATE.db.curChat = c.id; await syncPush(); openForm(0); return say('OK'); }
+      const n = $('pNam') || $('pgNam') || $('ghNam') || $('wkNam') || $('d1Nam') || $('gsNam') || $('ssNam');
+      const newN = STATE.ui.tb === 'profil' ? uniqueProf(`${n?.value.trim() || 'baru'}-copy`) : `${n?.value.trim() || 'baru'}-copy`;
+      if (n) n.value = newN; STATE.ui.idx = -1; syncHeader();
+      if (STATE.ui.tb === 'pages' && src.name) { await syncCloudFiles(src); Object.assign(vfsOf(newN), vfsOf(src.name)); rnPgLst(newN); }
+      else if (STATE.ui.tb === 'github') { if (!Object.keys(STATE.ui.ghSha).length) { const tr = await GH.tree(src.full_name, src.default_branch || 'main').catch(() => []); tr.forEach(x => STATE.ui.ghSha[x.path] = x.sha); } rnGhLst(); }
+      else if (STATE.ui.tb === 'workers' && src.id && $('wkCode') && !$('wkCode').value) $('wkCode').value = await CF.wkGet(src.id).catch(() => '');
+      else if (STATE.ui.tb === 'scripts' && src.id && $('gsCode') && !$('gsCode').value) $('gsCode').value = await GS.gsGet(src.id).catch(() => '');
+      restyleAll(); say('OK');
+    }, `dup:${STATE.ui.tb}:${STATE.ui.idx}`),
+    delF: () => {
+      if (STATE.ui.selFiles.length && ['pages', 'github'].includes(STATE.ui.tb)) {
+        if (!STATE.ui.cfm) return (armCfm('cfm'), $('dl').textContent = '?', $('dl').classList.remove('u'), restyleAll());
+        const tgts = [...STATE.ui.selFiles]; rstCfm(); clrSel();
+        return PIPE('...', async () => {
+          if (STATE.ui.tb === 'pages') { const n = slugify($('pgNam')?.value) || 'draft'; tgts.forEach(k => { delete vfsOf(n)[k]; STATE.db.del.push({ k: `${vfsKey(n)}/${k}`, ts: Date.now() }); }); await syncPush(); rnPgLst(n); return say('OK'); }
+          const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null; if (!it) throw new Error('REPO KOSONG'); const br = $('ghBr')?.value.trim() || it.default_branch || 'main';
+          for (const k of tgts) { const cur = await GH.get(it.full_name, k, br).catch(() => null), sha = cur?.sha || (STATE.ui.ghSha[k] !== 'local' ? STATE.ui.ghSha[k] : ''); if (sha) await GH.rm(it.full_name, k, br, sha); delete STATE.ui.ghSha[k]; }
+          rnGhLst(); say('OK');
+        }, `delFiles:${STATE.ui.tb}`);
+      }
+      return !STATE.ui.cfm ? (armCfm('cfm'), $('dl').textContent = '?', $('dl').classList.remove('u'), restyleAll()) : PIPE('...', async () => { await SCHEMAS[STATE.ui.tb].del(STATE.ui.idx); syncHeader(); renderList(); say('OK'); }, `del:${STATE.ui.tb}:${STATE.ui.idx}`);
+    },
+    delFlt: () => { const tb = STATE.ui.tb, tgts = STATE.ui.sel.length ? [...new Set(STATE.ui.sel)].filter(i => i >= 0).sort((a, b) => a - b).map(i => ({ i })) : getRows().filter(x => x.i >= 0); if (!tgts.length) return; if (!STATE.ui.cfmFlt) return (armCfm('cfmFlt'), $('bDelFlt').textContent = '?', $('bDelFlt').classList.add('u'), restyleAll()); rstCfm(); clrSel(); return PIPE('...', async () => { try { for (const t of [...tgts].reverse()) await SCHEMAS[tb].del(t.i, false); say('OK'); } finally { if (!['profil', 'ai'].includes(tb)) await loadAll().catch(() => {}); syncHeader(); renderList(); } }, `delFlt:${tb}`); },
+    clrCache: () => { if (!STATE.ui.cfmClr) return (armCfm('cfmClr'), $('bClrCache') && ($('bClrCache').textContent = '?', $('bClrCache').classList.add('u')), restyleAll()); rstCfm(); return PIPE('...', async () => { await STORE.clearAll(); if (navigator.serviceWorker?.getRegistrations) try { await Promise.all((await navigator.serviceWorker.getRegistrations()).map(r => r.unregister())); } catch {} if (/^https?:$/.test(location.protocol)) { const u = new URL(location.href); u.searchParams.set('_cb', String(Date.now())); location.replace(u.toString()); } else location.reload(); }, 'clrCache'); }
+  };
+
+  const ac = new AbortController(), sig = ac.signal, ROW_SEL = '#lst > div[data-act="op"], #pgFileLst > div[data-act="opFile"], #ghFileLst > div[data-act="opFile"]';
+  window.addEventListener('error', e => say(e?.message || 'ERR'), { signal: sig });
+  window.addEventListener('unhandledrejection', e => say(e?.reason?.message || e?.reason || 'ERR'), { signal: sig });
+  window.addEventListener('pagehide', () => ac.abort(), { once: true });
+  document.addEventListener('pointerdown', e => { const row = e.target.closest(ROW_SEL); if (!row || (e.pointerType === 'mouse' && e.button !== 0)) return; clearTimeout(STATE.ui.holdT); STATE.ui.holdHit = false; STATE.ui.holdX = e.clientX || 0; STATE.ui.holdY = e.clientY || 0; STATE.ui.holdKind = row.dataset.act; STATE.ui.holdVal = row.dataset.act === 'op' ? +row.dataset.i : row.dataset.f; STATE.ui.holdT = setTimeout(() => { STATE.ui.holdHit = true; STATE.ui.holdKind === 'op' ? togSel(STATE.ui.holdVal) : togFileSel(STATE.ui.holdVal); }, 320); }, { signal: sig });
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => clearTimeout(STATE.ui.holdT), { signal: sig }));
+  document.addEventListener('pointermove', e => STATE.ui.holdT && (Math.abs((e.clientX || 0) - STATE.ui.holdX) > 10 || Math.abs((e.clientY || 0) - STATE.ui.holdY) > 10) && (clearTimeout(STATE.ui.holdT), STATE.ui.holdT = 0), { signal: sig });
+  document.addEventListener('contextmenu', e => { const row = e.target.closest(ROW_SEL); if (!row) return; e.preventDefault(); clearTimeout(STATE.ui.holdT); if (!STATE.ui.holdHit) row.dataset.act === 'op' ? togSel(+row.dataset.i) : togFileSel(row.dataset.f); STATE.ui.holdHit = false; }, { signal: sig });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ACTS[b.dataset.act]) ACTS[b.dataset.act](b); }, { signal: sig });
+
+  const hydrateProfs = (list, isCfg = false) => list.forEach((x, i) => {
+    const id = isCfg ? (x.id || `p_cfg_${i}`) : (x.id || uid('p')), k = isCfg ? STATE.db.profs.findIndex(o => o.id === id) : -1, nm = uniqueProf(x.n, k);
+    const m = { ...defProf(nm), ...(k >= 0 ? STATE.db.profs[k] : {}), ...x, id, n: nm, accId: String(x.accId || x.accountId || x.account_id || '').trim(), token: String(x.token || x.key || x.t || '').trim(), proxy: String(x.proxy || '').trim(), gTok: String(x.gTok || '').trim(), ghTok: String(x.ghTok || '').trim(), gemKey: splitKeys(Array.isArray(x.gemKey) ? x.gemKey.join(',') : x.gemKey).join(',') };
+    k >= 0 ? (STATE.db.profs[k] = m) : STATE.db.profs.push(m);
+  });
+
+  const init = async () => {
+    if ($('frm')) $('frm').onsubmit = e => e.preventDefault();
+    if ($('aiMod')) { $('aiMod').replaceChildren(...MODES.map(m => el('option', { value: m.id, textContent: m.lbl, selected: m.id === STATE.ui.aiMode }))); $('aiMod').onchange = e => { STATE.ui.aiMode = e.target.value; }; }
+    if ($('aiProvSel')) { syncProvSel(); $('aiProvSel').onchange = e => { STATE.ui.aiProv = e.target.value; STATE.ui.aiModel = 'auto'; syncModelSel(); }; }
+    if ($('aiModelSel')) { syncModelSel(); $('aiModelSel').onchange = e => { STATE.ui.aiModel = e.target.value; }; }
+
+    const saved = await STORE.get('state').catch(() => null);
+    if (saved?.db) {
+      if (Array.isArray(saved.db.profs)) { STATE.db.profs = []; hydrateProfs(saved.db.profs, false); }
+      ['vfs', 'del', 'chats', 'curChat', 'aiSys', 'cur', 'theme', 'v'].forEach(k => saved.db[k] !== undefined && (STATE.db[k] = saved.db[k]));
+      if (saved.d) Object.assign(STATE.data, saved.d);
+      STATE.ui.cfg = STORE.tier;
+    }
+    applyTheme();
+    try {
+      const r = await fetch('./cfg.json', { cache: 'no-store' }), c = r.ok ? safeParse(await r.text(), null) : null;
+      if (c && typeof c === 'object') { const list = Array.isArray(c.profs) ? c.profs : [c]; hydrateProfs(list, true); if (list.length && !STATE.db.cur) STATE.db.cur = c.cur || STATE.db.profs[0]?.id || 'p1'; STATE.ui.cfg = `${STORE.tier}+CFG`; }
+    } catch {}
+    if (STATE.db.profs.length && !STATE.db.profs.some(x => x.id === STATE.db.cur)) STATE.db.cur = STATE.db.profs[0].id;
+
+    $('q').oninput = () => { STATE.ui.lim = STATE.ui.fLim = CFG.BATCH; clrSel(); rstCfm(); if (STATE.ui.mode === 0) { syncHeader(); renderList(); } else if (STATE.ui.tb === 'pages' && !STATE.ui.fEdit) rnPgLst(slugify($('pgNam')?.value) || 'draft'); else if (STATE.ui.tb === 'github' && !STATE.ui.fEdit) rnGhLst(); };
+    $('aiQ').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ACTS.ai(); } };
+    $('aiSysTxt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ACTS.aiSysSv(); } };
+    $('st').onchange = e => { rstCfm(); Object.assign(STATE.ui, { tb: e.target.value, mode: 0, idx: -1, lim: CFG.BATCH }); clrSel(); if ($('frm')) $('frm').hidden = true; if ($('lst')) $('lst').hidden = false; syncHeader(); renderList(); };
+    $('impF').onchange = async e => {
+      const fs = [...(e.target.files || [])], isAi = STATE.ui.aiPick; STATE.ui.aiPick = false; if (!fs.length) return;
+      if (isAi) {
+        const f = fs[0]; if (f.size > 15 * 1024 * 1024) return say('MAX 15MB');
+        if (isTextFile(f)) { setAiAtt({ name: f.name, mime: f.type || 'text/plain', text: await f.text().catch(() => '') }); return say(f.name); }
+        if (!/^(?:image|audio|video)\/|application\/pdf$/i.test(f.type)) return say('FORMAT TIDAK DIDUKUNG');
+        const b64 = await blobToB64(f); if (!b64) return say('GAGAL BACA FILE');
+        setAiAtt({ name: f.name, mime: f.type, b64 }); return say(f.name);
+      }
+      if (STATE.ui.tb === 'pages' && $('pgHtml')) {
+        const n = slugify($('pgNam').value) || slugify(fs[0].name.replace(/\.[^.]+$/, '')) || 'draft'; if (!$('pgNam').value.trim()) $('pgNam').value = n;
+        if (fs.length === 1 && !fs[0].webkitRelativePath) { const rel = cleanPath(fs[0].name); if (!rel) return say('INVALID'); const val = isTextFile(fs[0]) ? await fs[0].text().catch(() => '') : `${B64_PFX}${await blobToB64(fs[0])}`; if (STATE.ui.fEdit) { if (!$('pgFName').value.trim()) $('pgFName').value = rel; $('pgHtml').value = val.startsWith(B64_PFX) ? '[BINARY FILE]' : val; } else { await archivePg(n, rel); await commitVfs(n, rel, val, ''); rnPgLst(n); } return say('OK'); }
+        await runChunked(fs, async f => { const rel = cleanPath(f.webkitRelativePath ? f.webkitRelativePath.replace(/^[^/]+\//, '') : f.name); if (rel) { await archivePg(n, rel); vfsOf(n)[rel] = isTextFile(f) ? await f.text().catch(() => '') : `${B64_PFX}${await blobToB64(f)}`; pruneVfs(n); } });
+        await syncPush(); STATE.ui.fKey = ''; togSubEd(true, false); rnPgLst(n); return say('OK');
+      }
+      if (STATE.ui.tb === 'github' && $('ghCode')) {
+        const it = STATE.ui.idx >= 0 ? STATE.data.repos[STATE.ui.idx] : null, br = $('ghBr')?.value.trim() || it?.default_branch || 'main';
+        if (fs.length === 1 && !fs[0].webkitRelativePath) { const rel = cleanPath(fs[0].name); if (!rel) return say('INVALID'); if (!$('ghFName').value.trim() || $('ghFName').value === 'README.md') $('ghFName').value = rel; $('ghCode').value = await fs[0].text().catch(() => ''); return say('OK'); }
+        if (!it) return say('REPO KOSONG');
+        return PIPE('...', async () => { await runChunked(fs, async f => { const rel = cleanPath(f.webkitRelativePath ? f.webkitRelativePath.replace(/^[^/]+\//, '') : f.name); if (!rel) return; const cur = await GH.get(it.full_name, rel, br).catch(() => null), bin = !isTextFile(f), data = bin ? await blobToB64(f) : await f.text().catch(() => ''), r = await putGhSafe(it.full_name, rel, data, br, cur, '', bin); STATE.ui.ghSha[rel] = r?.content?.sha || 'local'; }); STATE.ui.fKey = ''; togSubEd(false, false); rnGhLst(); say('OK'); }, `impGh:${it.full_name}`);
+      }
+      const f = fs[0], t = await f.text().catch(() => '');
+      if (STATE.ui.tb === 'workers' && $('wkCode')) { if (!$('wkNam').value.trim()) $('wkNam').value = slugify(f.name.replace(/\.[^.]+$/, '')); $('wkCode').value = t; }
+      else if (STATE.ui.tb === 'scripts' && $('gsCode')) { if (!$('gsNam').value.trim()) $('gsNam').value = f.name.replace(/\.[^.]+$/, ''); $('gsCode').value = t; }
+      else if (STATE.ui.tb === 'profil') { const j = safeParse(t, null); if (STATE.ui.mode === 0) { if (!j || typeof j !== 'object') return say('JSON INVALID'); const list = Array.isArray(j) ? j : Array.isArray(j.profs) ? j.profs : [j]; hydrateProfs(list, true); if (j.cur && STATE.db.profs.some(x => x.id === j.cur)) STATE.db.cur = j.cur; else if (!STATE.db.profs.some(x => x.id === STATE.db.cur)) STATE.db.cur = STATE.db.profs[0]?.id || 'p1'; DYN.bad.clear(); await syncPush(); syncModels().catch(() => {}); syncHeader(); renderList(); return say(`IMP:${list.length}`); } if ($('pTok')) { if (j && typeof j === 'object') { const s = Array.isArray(j) ? j[0] : (j.profs?.[0] || j); $('pNam').value = uniqueProf(s.n, STATE.ui.idx); $('pAcc').value = s.accId || s.accountId || s.account_id || ''; $('pTok').value = s.token || s.key || s.t || ''; $('pPrx').value = s.proxy || ''; $('pGTok').value = s.gTok || ''; $('pGhTok').value = s.ghTok || ''; $('pGem').value = splitKeys(Array.isArray(s.gemKey) ? s.gemKey.join(',') : s.gemKey).join(','); } else $('pTok').value = t.trim(); } }
+      say('OK');
+    };
+
+    syncHeader(); syncAiUi(); syncProvSel(); renderList(); syncModels().catch(() => {});
+    if (hasCf() || hasGs() || hasGh()) await PIPE('...', async () => { const p = P(); if (hasCf(p) && !p.sub) p.sub = await CF.subGet(p).catch(() => ''); await loadAll(); const pulled = await syncPull(p).catch(() => 'LOCAL'); syncHeader(); renderList(); say(`${STATE.ui.cfg}|${pulled}`); }, 'init');
+    else say(STATE.ui.cfg);
+  };
+
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init, { once: true }) : init();
+})();
+</script>
+</body>
+</html>
